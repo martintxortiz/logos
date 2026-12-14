@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
-import { DashboardHeading } from "../heading";
-import { sections } from "../sections";
+import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
+import { sections } from "@/lib/dashboard-sections";
 
 export function generateStaticParams() {
   return sections.map(({ slug }) => ({ section: slug }));

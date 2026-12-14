@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { buttonClassName } from "@/components/ui/button";
-import { lab, overview, sections } from "./sections";
+import { lab, overview, sections } from "@/lib/dashboard-sections";
 
 const links = [overview, ...sections, lab];
 

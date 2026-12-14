@@ -1,6 +1,6 @@
-import { ConnectionProvider } from "./connection";
-import { DashboardNavigation } from "./navigation";
-import { DashboardTopbar } from "./topbar";
+import { ConnectionProvider } from "@/components/dashboard/connection-provider";
+import { DashboardNavigation } from "@/components/dashboard/dashboard-navigation";
+import { DashboardTopbar } from "@/components/dashboard/topbar/dashboard-topbar";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (

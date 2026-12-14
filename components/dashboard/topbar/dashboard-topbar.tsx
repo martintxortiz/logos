@@ -3,8 +3,11 @@
 import Link from "next/link";
 import { useSelectedLayoutSegment } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { account, lab, sections } from "./sections";
-import { AccountMenu, NotificationsMenu, ProgramMenu, ServerMenu } from "./topbar-menus";
+import { account, lab, sections } from "@/lib/dashboard-sections";
+import { AccountMenu } from "./account-menu";
+import { NotificationsMenu } from "./notifications-menu";
+import { ProgramMenu } from "./program-menu";
+import { ServerMenu } from "./server-menu";
 
 const previewGameTime = "1951-01-01T00:00:00";
 const [gameDate, gameTime] = previewGameTime.split("T");
