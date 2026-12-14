@@ -30,7 +30,9 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
+  --color-breadcrumb-foreground: color-mix(in oklch, var(--muted-foreground), var(--foreground) 25%);
   --color-muted: var(--muted);
+  --color-muted-active: color-mix(in oklch, var(--muted), var(--foreground) 10%);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
