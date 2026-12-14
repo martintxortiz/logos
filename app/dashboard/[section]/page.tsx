@@ -1,3 +1,4 @@
+import { Vehicles } from "@/components/dashboard/vehicles";
 import { notFound, redirect } from "next/navigation";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
 import { sections } from "@/lib/dashboard-sections";
@@ -13,6 +14,7 @@ export default async function DashboardSection({ params }: { params: Promise<{ s
   const current = sections.find(({ slug }) => slug === section);
 
   if (!current) notFound();
+  if (section === "vehicles") return <Vehicles />;
 
   return <DashboardHeading>{current.label}</DashboardHeading>;
 }
