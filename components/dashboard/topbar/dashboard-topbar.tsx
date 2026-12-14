@@ -62,7 +62,7 @@ export function DashboardTopbar() {
         </nav>
       </div>
       <div className="flex shrink-0 items-center gap-0.5 pl-2 pr-1">
-        <Button type="button" className="font-normal" title="KSP RSS game time preview">
+        <Button type="button" className="font-normal text-breadcrumb-foreground" title="KSP RSS game time preview">
           <time
             dateTime={previewGameTime}
             className="flex flex-col items-end gap-x-2 leading-none tabular-nums sm:flex-row sm:items-center"
