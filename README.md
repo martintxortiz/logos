@@ -10,3 +10,4 @@ npm run dev
 ```
 
 Open http://localhost:3000. The theme provider uses `next-themes` with light and dark colors defined in `app/globals.css`.
+# logos
