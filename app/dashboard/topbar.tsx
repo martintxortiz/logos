@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, DataCenter, UserAvatar } from "@carbon/icons-react";
+import { BareMetalServer, ChevronDown, UserAvatar } from "@carbon/icons-react";
 import Link from "next/link";
 import { useSelectedLayoutSegment } from "next/navigation";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -20,7 +20,7 @@ export function DashboardTopbar() {
           <span
             role="img"
             aria-label="Logos"
-            className="size-4.5 bg-current text-[#408a71]"
+            className="size-4.5 bg-current text-muted-foreground"
             style={{ mask: "url('/icon.svg') center / contain no-repeat" }}
           />
         </div>
@@ -78,11 +78,11 @@ export function DashboardTopbar() {
         <Button
           type="button"
           variant="ghost"
-          size="icon-sm"
+          size="icon"
           aria-label="Server"
           title="Server"
         >
-          <DataCenter className="size-4.5" aria-hidden="true" />
+          <BareMetalServer className="size-4.5" aria-hidden="true" />
         </Button>
         <Link
           href="/dashboard/account"
