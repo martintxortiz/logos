@@ -7,13 +7,27 @@
     "start": "next start"
   },
   "dependencies": {
+    "@base-ui/react": "^1.9.0",
     "@carbon/icons-react": "^11.93.0",
-    "baseui": "^16.1.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
+    "lucide-react": "^1.91.0",
     "next": "^16.5.1",
+    "next-themes": "^0.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "styletron-engine-monolithic": "^1.0.0",
-    "styletron-react": "^6.1.1"
+    "shadcn": "^4.24.1",
+    "tw-animate-css": "^1.4.0"
   },
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "@tailwindcss/turbopack": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2"
+  }
 }

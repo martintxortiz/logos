@@ -2,13 +2,11 @@
 
 # logos
 
-A Next.js app with Base Web, its light and dark themes, and Carbon React icons.
+A Next.js app with shadcn/ui, Tailwind CSS, IBM Plex fonts, and Carbon React icons.
 
 ```sh
 npm install
 npm run dev
 ```
 
-Open http://localhost:3000. The starter page includes a theme toggle. Wrap additional UI in the existing `Providers` component and use `useTheme()` from `app/providers.js` to access the selected theme. Import Carbon icons from `@carbon/icons-react`.
-
-Base Web has dependencies with older React peer ranges; `.npmrc` preserves the installation settings required by its current dependency tree.
+Open http://localhost:3000. The theme provider uses `next-themes` with light and dark colors defined in `app/globals.css`.
