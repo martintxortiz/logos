@@ -1,8 +1,9 @@
 import { notFound, redirect } from "next/navigation";
+import { DashboardHeading } from "../heading";
 import { sections } from "../sections";
 
 export function generateStaticParams() {
-  return sections.filter(({ slug }) => slug).map(({ slug }) => ({ section: slug }));
+  return sections.map(({ slug }) => ({ section: slug }));
 }
 
 export default async function DashboardSection({ params }: { params: Promise<{ section: string }> }) {
@@ -13,5 +14,5 @@ export default async function DashboardSection({ params }: { params: Promise<{ s
 
   if (!current) notFound();
 
-  return <h1 className="text-xl font-semibold">{current.label}</h1>;
+  return <DashboardHeading>{current.label}</DashboardHeading>;
 }

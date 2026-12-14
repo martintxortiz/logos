@@ -1,3 +1,6 @@
+import { DashboardHeading } from "./heading";
+import { overview } from "./sections";
+
 export default function Dashboard() {
-  return <h1 className="text-xl font-semibold">Overview</h1>;
+  return <DashboardHeading>{overview.label}</DashboardHeading>;
 }

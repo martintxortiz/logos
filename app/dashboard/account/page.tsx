@@ -1,3 +1,6 @@
+import { DashboardHeading } from "../heading";
+import { account } from "../sections";
+
 export default function Account() {
-  return <h1 className="text-xl font-semibold">Account</h1>;
+  return <DashboardHeading>{account.label}</DashboardHeading>;
 }
