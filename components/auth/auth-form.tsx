@@ -5,10 +5,9 @@ import { useConvexAuth } from "convex/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Logo } from "@/components/ui/logo";
+import { fieldLabelClass, inputClass } from "@/components/ui/menu-styles";
 import { api } from "@/convex/_generated/api";
-
-const inputClassName =
-  "h-8 w-full rounded-xs bg-muted px-2 text-sm text-foreground placeholder:text-muted-foreground disabled:opacity-50";
 
 export function AuthForm() {
   const { signIn, pending } = useSignInWithUsernamePassword(api.auth);
@@ -35,19 +34,14 @@ export function AuthForm() {
   return (
     <main className="grid min-h-dvh place-items-center p-6">
       <div className="flex w-full max-w-xs flex-col items-center">
-        <span
-          role="img"
-          aria-label="Logos"
-          className="size-8 bg-current text-foreground"
-          style={{ mask: "url('/icon.svg') center / contain no-repeat" }}
-        />
+        <Logo className="size-8 text-foreground" />
 
         <h1 className="mt-4 text-center text-xl font-semibold tracking-wide uppercase">
           Sign in
         </h1>
 
         <form onSubmit={handleSubmit} className="mt-6 grid w-full gap-3">
-          <label htmlFor="username" className="grid gap-1 text-sm text-breadcrumb-foreground">
+          <label htmlFor="username" className={fieldLabelClass}>
             Username
             <input
               id="username"
@@ -59,11 +53,11 @@ export function AuthForm() {
               autoFocus
               required
               disabled={pending}
-              className={inputClassName}
+              className={inputClass}
             />
           </label>
 
-          <label htmlFor="password" className="grid gap-1 text-sm text-breadcrumb-foreground">
+          <label htmlFor="password" className={fieldLabelClass}>
             Password
             <input
               id="password"
@@ -74,7 +68,7 @@ export function AuthForm() {
               autoComplete="current-password"
               required
               disabled={pending}
-              className={inputClassName}
+              className={inputClass}
             />
           </label>
 
@@ -86,10 +80,12 @@ export function AuthForm() {
 
           <Button
             type="submit"
-            disabled={pending || isLoading}
-            className="mt-1 w-full bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/80 active:text-primary-foreground dark:bg-white dark:text-black dark:hover:bg-white/90 dark:hover:text-black dark:active:bg-white/80 dark:active:text-black"
+            variant="primary"
+            loading={pending}
+            disabled={isLoading}
+            className="mt-1 w-full"
           >
-            {pending ? "Signing in…" : "Sign in"}
+            Sign in
           </Button>
         </form>
       </div>

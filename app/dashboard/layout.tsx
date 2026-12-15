@@ -1,17 +1,23 @@
 import { ConnectionProvider } from "@/components/dashboard/connection-provider";
 import { DashboardNavigation } from "@/components/dashboard/dashboard-navigation";
+import { ProgramProvider } from "@/components/dashboard/program-provider";
 import { DashboardTopbar } from "@/components/dashboard/topbar/dashboard-topbar";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
     <ConnectionProvider>
-      <div className="flex min-h-screen flex-col bg-background">
-        <DashboardTopbar />
-        <div className="flex flex-1">
-          <DashboardNavigation />
-          <main className="min-w-0 flex-1 p-4">{children}</main>
+      <ProgramProvider>
+        <div className="flex h-dvh flex-col overflow-hidden bg-background">
+          <DashboardTopbar />
+          <div className="flex min-h-0 flex-1">
+            <DashboardNavigation />
+            <ScrollArea className="min-w-0 flex-1" contentClassName="p-4">
+              <main>{children}</main>
+            </ScrollArea>
+          </div>
         </div>
-      </div>
+      </ProgramProvider>
     </ConnectionProvider>
   );
 }

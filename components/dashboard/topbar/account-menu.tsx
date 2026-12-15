@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
+import { rowClass } from "@/components/ui/menu-styles";
+import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,13 +24,14 @@ import {
 import { api } from "@/convex/_generated/api";
 
 const themeOptions = [
+  { value: "system", label: "System" },
   { value: "light", label: "Light" },
   { value: "dark", label: "Dark" },
   { value: "dark-contrast", label: "High contrast dark" },
 ];
 
 export function AccountMenu({ current }: { current: boolean }) {
-  const { resolvedTheme, setTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
   const { signOut } = useAuthActions();
   const user = useQuery(api.users.currentUser);
   const router = useRouter();
@@ -45,7 +48,7 @@ export function AccountMenu({ current }: { current: boolean }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-44">
         <DropdownMenuGroup aria-label="Account">
-          <DropdownMenuLabel className="flex min-h-8 items-center gap-1.5 px-2.5 py-0 text-sm font-normal text-breadcrumb-foreground">
+          <DropdownMenuLabel className={cn(rowClass, "flex items-center gap-1.5 py-0 text-sm font-normal text-breadcrumb-foreground")}>
             <User className="size-4.5 shrink-0" aria-hidden />
             <span className="truncate">{user?.username ?? "—"}</span>
           </DropdownMenuLabel>
@@ -58,7 +61,7 @@ export function AccountMenu({ current }: { current: boolean }) {
             <DropdownMenuSubContent side="left" sideOffset={8} className="w-40">
               <DropdownMenuRadioGroup
                 aria-label="Theme"
-                value={resolvedTheme}
+                value={theme}
                 onValueChange={(value) => setTheme(String(value))}
               >
                 {themeOptions.map(({ value, label }) => (

@@ -47,4 +47,17 @@ export const operations = [
   flight(10, "VA264-GAL31", "Ariane 6", "Dessert", 56, 6),
   flight(11, "SLS03-ART3", "SLS", "KSC", 71, 13),
   flight(12, "EL39-ICEYE6B", "Electron", "Woomerang", 86, 9),
+  // Same day, different time (with OP-001).
+  flight(13, "EL40-SYNTH1", "Electron", "Glacier Lake", 2, 19),
+  // Same day, exact same launch time (with OP-004).
+  flight(14, "SF94-SL7G14", "Falcon 9", "KSC", 14, 18),
+  // Four launches on one day (overflow + simultaneous pair with OP-008).
+  flight(15, "NG05-KUIPER3", "New Glenn", "Mahi Mahi", 39, 10),
+  flight(16, "SF95-TRANSP1", "Falcon 9", "Cove", 39, 14),
+  flight(17, "SS18-IFT10A", "Starship", "KSC", 39, 22),
+  // Three launches on one day (fills calendar cell without overflow).
+  flight(18, "AV97-USSF12", "Atlas V", "Woomerang", 19, 11),
+  flight(19, "EL41-CAPEL2", "Electron", "Crater", 19, 20),
+  // Next year for multi-year navigation.
+  flight(20, "SLS04-ART4", "SLS", "KSC", 380, 12),
 ];

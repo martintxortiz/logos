@@ -1,10 +1,19 @@
-import { Suspense } from "react";
-import { Manifest } from "@/components/dashboard/manifest";
-import { Infrastructure, Operations } from "@/components/dashboard/program-tables";
-import { Vehicles } from "@/components/dashboard/vehicles";
+import { Suspense, type ComponentType } from "react";
 import { notFound, redirect } from "next/navigation";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
+import { Manifest } from "@/components/dashboard/manifest";
+import { ProgramPreferences } from "@/components/dashboard/program-preferences";
+import { Infrastructure, Operations } from "@/components/dashboard/program-tables";
+import { Vehicles } from "@/components/dashboard/vehicles";
 import { sections } from "@/lib/dashboard-sections";
+
+const sectionViews: Record<string, ComponentType> = {
+  catalog: Vehicles,
+  operations: Operations,
+  infrastructure: Infrastructure,
+  manifest: Manifest,
+  "program-preferences": ProgramPreferences,
+};
 
 export function generateStaticParams() {
   return sections.map(({ slug }) => ({ section: slug }));
@@ -16,14 +25,9 @@ export default async function DashboardSection({ params }: { params: Promise<{ s
   if (section === "vehicles") redirect("/dashboard/catalog");
 
   const current = sections.find(({ slug }) => slug === section);
-
   if (!current) notFound();
-  if (section === "catalog") return <Vehicles />;
-  if (section === "operations") return <Operations />;
-  if (section === "infrastructure") return <Infrastructure />;
-  if (section === "manifest") {
-    return <Suspense fallback={<DashboardHeading>Manifest</DashboardHeading>}><Manifest /></Suspense>;
-  }
 
-  return <DashboardHeading>{current.label}</DashboardHeading>;
+  const heading = <DashboardHeading>{current.label}</DashboardHeading>;
+  const View = sectionViews[section];
+  return View ? <Suspense fallback={heading}><View /></Suspense> : heading;
 }

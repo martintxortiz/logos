@@ -5,6 +5,7 @@ import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { CheckIcon, ChevronRightIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { menuItemClass, menuSeparatorClass, panelOffset, popupSurfaceClass } from "./menu-styles";
+import { ScrollArea } from "./scroll-area";
 
 const indicatorClass = "pointer-events-none absolute right-2 flex items-center justify-center";
 
@@ -27,6 +28,7 @@ function DropdownMenuContent({
   sideOffset = panelOffset,
   collisionPadding,
   className,
+  children,
   ...props
 }: MenuPrimitive.Popup.Props &
   Pick<
@@ -45,9 +47,13 @@ function DropdownMenuContent({
       >
         <MenuPrimitive.Popup
           data-slot="dropdown-menu-content"
-          className={cn(popupSurfaceClass, "overflow-x-hidden", className)}
+          className={cn(popupSurfaceClass, className)}
           {...props}
-        />
+        >
+          <ScrollArea viewportClassName="max-h-(--available-height)" contentClassName="p-1">
+            {children}
+          </ScrollArea>
+        </MenuPrimitive.Popup>
       </MenuPrimitive.Positioner>
     </MenuPrimitive.Portal>
   );
@@ -89,7 +95,7 @@ function DropdownMenuItem({
       className={cn(
         "group/dropdown-menu-item",
         menuItemClass,
-        "data-[variant=destructive]:text-destructive data-[variant=destructive]:hover:bg-destructive/10 data-[variant=destructive]:hover:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-destructive dark:data-[variant=destructive]:hover:bg-destructive/20 dark:data-[variant=destructive]:focus:bg-destructive/20 data-[variant=destructive]:*:[svg]:text-destructive",
+        "data-[variant=destructive]:text-destructive data-[variant=destructive]:hover:bg-red-600 data-[variant=destructive]:hover:text-white data-[variant=destructive]:focus:bg-red-600 data-[variant=destructive]:focus:text-white data-[variant=destructive]:*:[svg]:text-destructive data-[variant=destructive]:hover:*:[svg]:text-white data-[variant=destructive]:focus:*:[svg]:text-white",
         className,
       )}
       {...props}

@@ -37,29 +37,32 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
+  color-scheme: light;
+  --background: #ffffff;
   --topbar-menu: #ffffff;
-  --topbar-menu-border: transparent;
-  --foreground: oklch(0.22 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.22 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0 0 0 / 7%);
-  --input: oklch(0 0 0 / 8%);
+  --topbar-menu-border: var(--border);
+  --foreground: #171717;
+  --popover: #ffffff;
+  --popover-foreground: #171717;
+  --primary: #171717;
+  --primary-foreground: #ffffff;
+  --muted: #ececec;
+  --muted-foreground: #5c5c5c;
+  --accent: #ececec;
+  --accent-foreground: #171717;
+  --destructive: #dc2626;
+  --border: #0000001f;
+  --input: #0000002e;
   --ring: #126bfe;
-  --link: #126bfe;
+  --link: #0b57d0;
   --radius: 0.625rem;
 }
 
 .dark {
+  color-scheme: dark;
   --background: #111111;
   --topbar-menu: #303030;
+  --topbar-menu-border: transparent;
   --foreground: oklch(0.985 0 0);
   --popover: oklch(0.24 0 0);
   --popover-foreground: oklch(0.985 0 0);
@@ -78,9 +81,9 @@
   color-scheme: dark;
   --background: #000000;
   --foreground: #ffffff;
-  --topbar-menu: #171717;
+  --topbar-menu: #2c2c2c;
   --topbar-menu-border: var(--border);
-  --popover: #171717;
+  --popover: #2c2c2c;
   --popover-foreground: #ffffff;
   --primary: #ffffff;
   --primary-foreground: #000000;
@@ -100,11 +103,8 @@
     @apply border-border;
   }
   :focus-visible {
-    outline: 1px solid var(--ring);
+    outline: 2px solid var(--ring);
     outline-offset: 0;
-  }
-  .dark-contrast :focus-visible {
-    outline-width: 2px;
   }
   html, body {
     min-height: 100%;

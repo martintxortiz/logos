@@ -11,3 +11,17 @@ export function downloadCsv(filename: string, csv: string) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
+
+export function exportTableCsv<T>(
+  filename: string,
+  columns: readonly { key: keyof T; label: string }[],
+  rows: readonly T[],
+) {
+  downloadCsv(
+    filename,
+    toCsv(
+      columns.map(column => column.label),
+      rows.map(row => columns.map(column => row[column.key])),
+    ),
+  );
+}

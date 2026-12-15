@@ -1,13 +1,17 @@
 "use client";
 
 import { Close, Column, Download, Filter, Hashtag, Search } from "@carbon/icons-react";
-import { useRef, useState, type ComponentType, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { Button, mutedButtonClass } from "@/components/ui/button";
 import {
   DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent,
   DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { readParamList, updateSearchParams } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
+
+export { readParamList, updateSearchParams };
 
 export const actionStyle = mutedButtonClass;
 export const filterPanelClass = "w-48 max-w-[calc(50vw-12px)]";
@@ -30,6 +34,44 @@ export type TableFilterItem = {
   clear: () => void;
   options: ReactNode;
 };
+
+export function useUrlQuery(param = "q") {
+  const urlValue = useSearchParams().get(param) ?? "";
+  const [value, setValue] = useState(urlValue);
+
+  useEffect(() => {
+    const current = new URLSearchParams(window.location.search).get(param) ?? "";
+    if (urlValue === current) setValue(urlValue);
+  }, [urlValue, param]);
+
+  function setQuery(next: string) {
+    setValue(next);
+    updateSearchParams({ [param]: next });
+  }
+
+  return [value, setQuery] as const;
+}
+
+export function useHiddenColumns<T extends { key: string }>(columns: readonly T[]) {
+  const searchParams = useSearchParams();
+  type Key = T["key"];
+  const hidden = useMemo(() => {
+    const validKeys = new Set(columns.map(column => column.key));
+    const raw = readParamList(searchParams, "hide").filter((key): key is Key => validKeys.has(key));
+    // Never allow URL tampering to hide every column.
+    return raw.length < columns.length ? raw : [];
+  }, [columns, searchParams]);
+  const visible = useMemo(
+    () => columns.filter(column => !hidden.includes(column.key)),
+    [columns, hidden],
+  );
+  const setHidden = (next: Key[]) => updateSearchParams({ hide: next });
+  return [hidden, setHidden, visible] as const;
+}
+
+export function formatRowTitle<T>(row: T, columns: readonly { key: keyof T }[]) {
+  return columns.map(column => row[column.key]).filter(Boolean).join(" · ");
+}
 
 export function checkboxFilterOptions<T extends string>(
   items: readonly T[],
@@ -67,7 +109,7 @@ export function TableSearch({ label, query, setQuery }: {
 }) {
   const searchInput = useRef<HTMLInputElement>(null);
   return (
-    <div className="relative flex h-8 w-52 min-w-0 items-center rounded-xs border border-transparent bg-muted bg-clip-padding text-sm has-[input:focus-visible]:outline-1 has-[input:focus-visible]:outline-ring">
+    <div className="relative flex h-8 w-52 min-w-0 items-center rounded-xs border border-transparent bg-muted bg-clip-padding text-sm has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-ring">
       <Search aria-hidden className="pointer-events-none absolute left-2 text-breadcrumb-foreground" />
       <input ref={searchInput} type="search" aria-label={label} placeholder="Search"
         value={query} onChange={event => setQuery(event.target.value)}

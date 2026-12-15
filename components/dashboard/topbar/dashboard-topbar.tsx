@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useParams, useSelectedLayoutSegment } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { account, lab, sections } from "@/lib/dashboard-sections";
-import { previewGameTime } from "@/lib/flight-plan";
+import { Logo } from "@/components/ui/logo";
+import { account, lab, sectionHref, sections } from "@/lib/dashboard-sections";
+import { operations, previewGameTime } from "@/lib/flight-plan";
 import { cn } from "@/lib/utils";
 import { useVehicles } from "../use-vehicles";
 import { AccountMenu } from "./account-menu";
@@ -21,34 +22,60 @@ function BreadcrumbSeparator() {
   return <span aria-hidden className="cursor-default select-none">/</span>;
 }
 
-function VehicleBreadcrumb({ id }: { id: string }) {
-  const { rows } = useVehicles();
-  const name = rows.find(row => row.reference === id)?.family ?? id;
+function DetailBreadcrumb({ href, parent, name }: { href: string; parent: string; name: string }) {
   return (
     <>
-      <Link href="/dashboard/catalog" className={breadcrumbLink}>Catalog</Link>
+      <Link href={href} className={breadcrumbLink}>{parent}</Link>
       <BreadcrumbSeparator />
       <span aria-current="page" className={currentPageClassName} title={name}>{name}</span>
     </>
   );
 }
 
+function VehicleBreadcrumb({ id }: { id: string }) {
+  const { rows } = useVehicles();
+  const decoded = decodeURIComponent(id);
+  const name = rows.find(row => row.reference === decoded)?.family ?? decoded;
+  return <DetailBreadcrumb href={sectionHref("catalog")} parent="Catalog" name={name} />;
+}
+
 export function DashboardTopbar() {
   const segment = useSelectedLayoutSegment();
   const { id } = useParams<{ id?: string }>();
-  const vehicleId = segment === "catalog" ? id : undefined;
   const page = breadcrumbPages.find(({ slug }) => slug === segment);
+  const isDetail = Boolean(
+    id && (segment === "catalog" || segment === "operations" || segment === "infrastructure"),
+  );
+
+  function renderBreadcrumb() {
+    if (segment === null) {
+      return <span aria-current="page" className={currentPageClassName}>Dashboard</span>;
+    }
+    if (id && segment === "catalog") {
+      return <VehicleBreadcrumb id={id} />;
+    }
+    if (id && segment === "operations") {
+      const decoded = decodeURIComponent(id);
+      const name = operations.find(row => row.reference === decoded)?.name ?? decoded;
+      return <DetailBreadcrumb href={sectionHref("operations")} parent="Operations" name={name} />;
+    }
+    if (id && segment === "infrastructure") {
+      return (
+        <DetailBreadcrumb
+          href={sectionHref("infrastructure")}
+          parent="Infrastructure"
+          name={decodeURIComponent(id)}
+        />
+      );
+    }
+    return page ? <span aria-current="page" className={currentPageClassName}>{page.label}</span> : null;
+  }
 
   return (
     <header className="flex h-10 items-stretch justify-between border-b">
       <div className="flex min-w-0 items-stretch">
         <div className="grid w-10 shrink-0 place-items-center max-[420px]:hidden">
-          <span
-            role="img"
-            aria-label="Logos"
-            className="size-4.5 bg-current text-muted-foreground"
-            style={{ mask: "url('/icon.svg') center / contain no-repeat" }}
-          />
+          <Logo className="size-4.5 text-muted-foreground" />
         </div>
         <nav
           aria-label="Breadcrumb"
@@ -56,27 +83,11 @@ export function DashboardTopbar() {
         >
           <ProgramMenu />
           <BreadcrumbSeparator />
-          {segment === null ? (
-            <span aria-current="page" className={currentPageClassName}>
-              Dashboard
-            </span>
-          ) : (
-            <div className={cn("hidden items-center gap-2", vehicleId ? "md:flex" : "sm:flex")}>
-              <Link href="/dashboard" className={breadcrumbLink}>
-                Dashboard
-              </Link>
-              <BreadcrumbSeparator />
-            </div>
-          )}
-          {vehicleId ? <VehicleBreadcrumb id={vehicleId} /> : page && (
-            <span aria-current="page" className={currentPageClassName}>
-              {page.label}
-            </span>
-          )}
+          {renderBreadcrumb()}
         </nav>
       </div>
       <div className="flex shrink-0 items-center gap-0.5 pl-2 pr-1">
-        <Button type="button" className={cn("font-normal text-breadcrumb-foreground max-sm:px-1", vehicleId ? "max-[540px]:hidden" : "max-[360px]:hidden")} title="KSP RSS game time preview">
+        <Button type="button" className={cn("font-normal text-breadcrumb-foreground max-sm:px-1", isDetail ? "max-[540px]:hidden" : "max-[360px]:hidden")} title="KSP RSS game time preview">
           <time
             dateTime={previewGameTime}
             className="flex flex-col items-end gap-x-2 leading-none tabular-nums sm:flex-row sm:items-center"

@@ -10,6 +10,7 @@
 
 import type * as auth from "../auth.js";
 import type * as password from "../password.js";
+import type * as programs from "../programs.js";
 import type * as users from "../users.js";
 
 import type {
@@ -21,6 +22,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   password: typeof password;
+  programs: typeof programs;
   users: typeof users;
 }>;
 

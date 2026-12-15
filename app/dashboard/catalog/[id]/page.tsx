@@ -5,7 +5,7 @@ export default async function CatalogItem({ params }: { params: Promise<{ id: st
   const { id } = await params;
   return (
     <>
-      <DashboardHeading>{id}</DashboardHeading>
+      <DashboardHeading>{decodeURIComponent(id)}</DashboardHeading>
       <Link href="/dashboard/catalog" className="text-sm text-breadcrumb-foreground hover:underline">
         Back to Catalog
       </Link>

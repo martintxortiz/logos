@@ -1,13 +1,15 @@
 "use client";
 
+import { surfaceClass } from "@/components/ui/menu-styles";
 import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
 import { useConnection } from "./connection-provider";
 
 export function ConnectionSettings() {
   const { connected, setTestConnection } = useConnection();
 
   return (
-    <div className="flex items-center justify-between gap-4 rounded-xs bg-topbar-menu p-3">
+    <div className={cn(surfaceClass, "flex items-center justify-between gap-4 p-3")}>
       <div>
         <label htmlFor="test-connection" className="text-sm text-foreground">
           Simulate server connection
