@@ -5,23 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
-import { rowClass } from "@/components/ui/menu-styles";
-import { cn } from "@/lib/utils";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-  DropdownMenuTrigger,
+  DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel,
+  DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub,
+  DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { rowClass } from "@/components/ui/menu-styles";
 import { api } from "@/convex/_generated/api";
+import { cn } from "@/lib/utils";
 
 const themeOptions = [
   { value: "system", label: "System" },
@@ -38,12 +29,7 @@ export function AccountMenu({ current }: { current: boolean }) {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        aria-label="Account"
-        title="Account"
-        aria-current={current ? "page" : undefined}
-        render={<Button size="icon" />}
-      >
+      <DropdownMenuTrigger aria-label="Account" title="Account" aria-current={current ? "page" : undefined} render={<Button size="icon" />}>
         <User className="size-4.5" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-44">
@@ -59,15 +45,9 @@ export function AccountMenu({ current }: { current: boolean }) {
               Theme
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent side="left" sideOffset={8} className="w-40">
-              <DropdownMenuRadioGroup
-                aria-label="Theme"
-                value={theme}
-                onValueChange={(value) => setTheme(String(value))}
-              >
+              <DropdownMenuRadioGroup aria-label="Theme" value={theme} onValueChange={value => setTheme(String(value))}>
                 {themeOptions.map(({ value, label }) => (
-                  <DropdownMenuRadioItem key={value} value={value} closeOnClick>
-                    {label}
-                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem key={value} value={value} closeOnClick>{label}</DropdownMenuRadioItem>
                 ))}
               </DropdownMenuRadioGroup>
             </DropdownMenuSubContent>

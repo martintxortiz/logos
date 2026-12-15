@@ -8,10 +8,6 @@ export const surfaceClass =
 export const fieldLabelClass = "grid gap-1 text-sm text-breadcrumb-foreground";
 export const inputClass =
   "h-8 w-full rounded-xs bg-muted px-2 text-sm text-foreground placeholder:text-muted-foreground disabled:opacity-50";
-export const panelClass = cn(
-  "max-h-(--available-height) w-72 min-w-0 max-w-[calc(100vw-1rem)] gap-0 overflow-y-auto p-1",
-  surfaceClass,
-);
 export const popupSurfaceClass = cn(
   "z-50 max-h-(--available-height) w-72 min-w-0 max-w-[calc(100vw-1rem)] origin-(--transform-origin) overflow-hidden shadow-md duration-100 outline-none data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:overflow-hidden data-closed:fade-out-0 data-closed:zoom-out-95",
   surfaceClass,

@@ -1,16 +1,12 @@
-import { Add, ChevronDown, Close, Settings } from "@carbon/icons-react";
+import { Add, ChevronDown, Settings } from "@carbon/icons-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CreateProgramForm } from "@/components/programs/create-program-form";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
+  DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
+  DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useProgram } from "../program-provider";
 
@@ -44,7 +40,7 @@ export function ProgramMenu() {
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuGroup aria-label="Space programs">
-            {(programs ?? []).map((program) => (
+            {(programs ?? []).map(program => (
               <div key={program._id} className="group/program-row relative flex items-center">
                 <DropdownMenuItem
                   onClick={() => setSelectedId(program._id)}
@@ -57,7 +53,7 @@ export function ProgramMenu() {
                   type="button"
                   aria-label={`${program.name} settings`}
                   title="Program preferences"
-                  onClick={(e) => {
+                  onClick={e => {
                     e.stopPropagation();
                     setSelectedId(program._id);
                     setMenuOpen(false);
@@ -74,28 +70,18 @@ export function ProgramMenu() {
       </DropdownMenu>
 
       <Dialog open={creating} onOpenChange={setCreating}>
-        <DialogContent>
-          <div className="flex items-center justify-between gap-2">
-            <DialogTitle>New program</DialogTitle>
-            <DialogClose
-              aria-label="Close"
-              render={<Button size="icon" className="size-7 text-breadcrumb-foreground" />}
-            >
-              <Close aria-hidden />
-            </DialogClose>
-          </div>
-
-          {creating ? (
+        <DialogContent title="New program">
+          {creating && (
             <CreateProgramForm
               inputId="new-program-name"
               submitLabel="Create"
               onCancel={() => setCreating(false)}
-              onCreated={(id) => {
+              onCreated={id => {
                 setSelectedId(id);
                 setCreating(false);
               }}
             />
-          ) : null}
+          )}
         </DialogContent>
       </Dialog>
     </>

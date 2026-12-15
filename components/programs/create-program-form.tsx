@@ -8,13 +8,7 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { cn } from "@/lib/utils";
 
-export function CreateProgramForm({
-  inputId,
-  submitLabel,
-  onCreated,
-  onCancel,
-  className,
-}: {
+export function CreateProgramForm({ inputId, submitLabel, onCreated, onCancel, className }: {
   inputId: string;
   submitLabel: string;
   onCreated: (id: Id<"programs">) => void;
@@ -30,12 +24,10 @@ export function CreateProgramForm({
     e.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) return;
-
     setError(null);
     setPending(true);
     try {
-      const id = await createProgram({ name: trimmed });
-      onCreated(id);
+      onCreated(await createProgram({ name: trimmed }));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create program.");
       setPending(false);
@@ -43,13 +35,7 @@ export function CreateProgramForm({
   }
 
   const submitButton = (
-    <Button
-      type="submit"
-      variant="primary"
-      loading={pending}
-      disabled={!name.trim()}
-      className={cn("w-full", !onCancel && "mt-1")}
-    >
+    <Button type="submit" variant="primary" loading={pending} disabled={!name.trim()} className={cn("w-full", !onCancel && "mt-1")}>
       {submitLabel}
     </Button>
   );
@@ -59,42 +45,18 @@ export function CreateProgramForm({
       <label htmlFor={inputId} className={fieldLabelClass}>
         Program name
         <input
-          id={inputId}
-          name="name"
-          type="text"
-          placeholder="e.g. Starship"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          maxLength={80}
-          autoFocus
-          required
-          disabled={pending}
-          className={inputClass}
+          id={inputId} name="name" type="text" placeholder="e.g. Starship"
+          value={name} onChange={e => setName(e.target.value)}
+          maxLength={80} autoFocus required disabled={pending} className={inputClass}
         />
       </label>
-
-      {error ? (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      ) : null}
-
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {onCancel ? (
         <div className="mt-1 grid grid-cols-2 gap-1.5">
-          <Button
-            type="button"
-            variant="muted"
-            disabled={pending}
-            onClick={onCancel}
-            className="w-full"
-          >
-            Cancel
-          </Button>
+          <Button type="button" variant="muted" disabled={pending} onClick={onCancel} className="w-full">Cancel</Button>
           {submitButton}
         </div>
-      ) : (
-        submitButton
-      )}
+      ) : submitButton}
     </form>
   );
 }

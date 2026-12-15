@@ -5,20 +5,15 @@ import { cn } from "@/lib/utils";
 type ButtonSize = "default" | "icon";
 type ButtonVariant = "ghost" | "muted" | "primary" | "destructive";
 
-export const mutedButtonClass =
-  "bg-muted font-normal text-foreground hover:bg-muted-active aria-expanded:bg-muted-active";
-
-export const primaryButtonClass =
-  "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/80 active:text-primary-foreground dark:bg-white dark:text-black dark:hover:bg-white/90 dark:hover:text-black dark:active:bg-white/80 dark:active:text-black";
-
-export const destructiveButtonClass =
-  "bg-red-600 text-white hover:bg-red-700 hover:text-white active:bg-red-800 active:text-white";
+export const pagerButtonClass =
+  "size-7 text-muted-foreground hover:bg-transparent hover:text-foreground active:bg-transparent";
 
 const variantClasses: Record<ButtonVariant, string | undefined> = {
   ghost: undefined,
-  muted: mutedButtonClass,
-  primary: primaryButtonClass,
-  destructive: destructiveButtonClass,
+  muted: "bg-muted font-normal text-foreground hover:bg-muted-active aria-expanded:bg-muted-active",
+  primary:
+    "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/80 active:text-primary-foreground dark:bg-white dark:text-black dark:hover:bg-white/90 dark:hover:text-black dark:active:bg-white/80 dark:active:text-black",
+  destructive: "bg-red-600 text-white hover:bg-red-700 hover:text-white active:bg-red-800 active:text-white",
 };
 
 export function buttonClassName(
@@ -64,9 +59,7 @@ export function Button({
             <CircularDots size={14} className="size-3.5" />
           </span>
         </>
-      ) : (
-        children
-      )}
+      ) : children}
     </ButtonPrimitive>
   );
 }

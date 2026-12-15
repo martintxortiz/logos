@@ -1,6 +1,6 @@
 "use client";
 
-import { Building, Category, LetterAa, Location, Rocket, Time } from "@carbon/icons-react";
+import { Building, Category, Cube, LetterAa, Location, Time } from "@carbon/icons-react";
 import { useSearchParams } from "next/navigation";
 import { Table, type TableColumn } from "@/components/ui/table";
 import { sectionHref } from "@/lib/dashboard-sections";
@@ -12,12 +12,7 @@ import {
   updateSearchParams, useHiddenColumns, useUrlQuery, type FilterIcon,
 } from "./table-controls";
 
-type RecordRow = { reference: string };
-type FilterField<T> = {
-  key: keyof T & string;
-  label: string;
-  icon: FilterIcon;
-};
+type FilterField<T> = { key: keyof T & string; label: string; icon: FilterIcon };
 
 export type OperationRow = {
   reference: string;
@@ -27,24 +22,18 @@ export type OperationRow = {
   date: string;
 };
 
-const flights: OperationRow[] = operations.map(row => ({
-  reference: row.reference,
-  name: row.name,
-  vehicle: row.vehicle,
-  pad: row.pad,
-  date: gameTime(row.launch),
-}));
+const flights: OperationRow[] = operations.map(({ launch, ...row }) => ({ ...row, date: gameTime(launch) }));
 
 export const operationColumns: TableColumn<OperationRow>[] = [
   referenceColumn,
   { key: "name", label: "Operation", minWidth: 120, icon: <LetterAa aria-hidden />, cell: row => <span className="font-medium">{row.name}</span> },
-  { key: "vehicle", label: "Vehicle", icon: <Rocket aria-hidden />, cell: row => row.vehicle },
+  { key: "vehicle", label: "Vehicle", icon: <Cube aria-hidden />, cell: row => row.vehicle },
   { key: "pad", label: "Launch pad", minWidth: 116, icon: <Building aria-hidden />, cell: row => row.pad },
   { key: "date", label: "Launch UT", minWidth: 132, icon: <Time aria-hidden />, cell: row => <time className="tabular-nums text-breadcrumb-foreground">{row.date}</time> },
 ];
 
 const operationFilters: FilterField<OperationRow>[] = [
-  { key: "vehicle", label: "Vehicle", icon: Rocket },
+  { key: "vehicle", label: "Vehicle", icon: Cube },
   { key: "pad", label: "Launch pad", icon: Building },
 ];
 
@@ -59,7 +48,7 @@ const facilityFilters: FilterField<typeof infrastructure[number]>[] = [
   { key: "site", label: "Site", icon: Location },
 ];
 
-function ProgramTable<T extends RecordRow>({ label, columns, rows, rowHref, filterFields }: {
+function ProgramTable<T extends { reference: string }>({ label, columns, rows, rowHref, filterFields }: {
   label: string;
   columns: TableColumn<T>[];
   rows: T[];
@@ -74,21 +63,12 @@ function ProgramTable<T extends RecordRow>({ label, columns, rows, rowHref, filt
   const [hidden, setHidden, visible] = useHiddenColumns(columns);
   const search = query.trim().toLowerCase();
   const results = rows.filter(row =>
-    filterFields.every(({ key }) => {
-      const values = selected[key];
-      return !values?.length || values.includes(String(row[key]));
-    }) &&
-    (!search || columns.some(column => String(row[column.key]).toLowerCase().includes(search)))
+    filterFields.every(({ key }) => !selected[key]?.length || selected[key]!.includes(String(row[key]))) &&
+    (!search || columns.some(column => String(row[column.key]).toLowerCase().includes(search))),
   );
 
   const filters = filterFields.map(({ key, label: fieldLabel, icon }) =>
-    checkboxFilter(
-      fieldLabel,
-      icon,
-      rows.map(row => String(row[key])),
-      selected[key] ?? [],
-      next => updateSearchParams({ [key]: next }),
-    )
+    checkboxFilter(fieldLabel, icon, rows.map(row => String(row[key])), selected[key] ?? [], next => updateSearchParams({ [key]: next })),
   );
 
   return (
@@ -99,7 +79,7 @@ function ProgramTable<T extends RecordRow>({ label, columns, rows, rowHref, filt
         query={query}
         setQuery={setQuery}
         filters={filters}
-        trailing={(
+        trailing={
           <TableActions
             columns={columns}
             hidden={hidden}
@@ -107,7 +87,7 @@ function ProgramTable<T extends RecordRow>({ label, columns, rows, rowHref, filt
             disabled={!results.length}
             onExport={() => exportTableCsv(`${label.toLowerCase()}.csv`, columns, results)}
           />
-        )}
+        }
       />
       <Table
         label={label}
@@ -124,24 +104,14 @@ function ProgramTable<T extends RecordRow>({ label, columns, rows, rowHref, filt
 
 export function Operations() {
   return (
-    <ProgramTable
-      label="Operations"
-      rows={flights}
-      columns={operationColumns}
-      filterFields={operationFilters}
-      rowHref={row => sectionHref("operations", row.reference)}
-    />
+    <ProgramTable label="Operations" rows={flights} columns={operationColumns}
+      filterFields={operationFilters} rowHref={row => sectionHref("operations", row.reference)} />
   );
 }
 
 export function Infrastructure() {
   return (
-    <ProgramTable
-      label="Infrastructure"
-      rows={infrastructure}
-      columns={facilityColumns}
-      filterFields={facilityFilters}
-      rowHref={row => sectionHref("infrastructure", row.reference)}
-    />
+    <ProgramTable label="Infrastructure" rows={infrastructure} columns={facilityColumns}
+      filterFields={facilityFilters} rowHref={row => sectionHref("infrastructure", row.reference)} />
   );
 }

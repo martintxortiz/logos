@@ -6,21 +6,26 @@ import {
 } from "@/lib/convex-auth";
 
 export const proxy = convexAuthNextjsProxy(
-  async (request, { isAuthenticated, getToken }) => {
+  async (request, { getToken }) => {
     const { pathname } = request.nextUrl;
     const isAuthPage = pathname === "/signin";
     const isOnboarding = pathname === "/onboarding";
-    const authed = await isAuthenticated();
-
-    if (!isAuthPage && !authed) {
-      return nextjsProxyRedirect(request, "/signin");
-    }
-    if (!authed) return;
-
     const token = await getToken();
-    const hasPrograms = token
-      ? await fetchQuery(api.programs.hasAny, {}, { token })
-      : false;
+
+    // Single backend round-trip verifies the JWT via getAuthUserId and checks program existence.
+    let hasPrograms: boolean | null = null;
+    if (token) {
+      try {
+        hasPrograms = await fetchQuery(api.programs.hasAny, {}, { token });
+      } catch {
+        hasPrograms = null;
+      }
+    }
+
+    if (hasPrograms === null) {
+      if (!isAuthPage) return nextjsProxyRedirect(request, "/signin");
+      return;
+    }
 
     if (!hasPrograms && !isOnboarding) {
       return nextjsProxyRedirect(request, "/onboarding");

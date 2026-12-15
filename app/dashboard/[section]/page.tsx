@@ -1,3 +1,4 @@
+import { CircularDots } from "loading-dev";
 import { Suspense, type ComponentType } from "react";
 import { notFound, redirect } from "next/navigation";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
@@ -28,6 +29,14 @@ export default async function DashboardSection({ params }: { params: Promise<{ s
   if (!current) notFound();
 
   const heading = <DashboardHeading>{current.label}</DashboardHeading>;
+  const fallback = (
+    <section>
+      {heading}
+      <div role="status" aria-label="Loading" className="grid min-h-48 place-items-center text-muted-foreground">
+        <CircularDots size={20} className="size-5" />
+      </div>
+    </section>
+  );
   const View = sectionViews[section];
-  return View ? <Suspense fallback={heading}><View /></Suspense> : heading;
+  return View ? <Suspense fallback={fallback}><View /></Suspense> : heading;
 }

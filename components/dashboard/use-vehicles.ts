@@ -1,34 +1,35 @@
-import { useEffect, useState } from "react";
-import { restoreVehicles, vehicles, type Vehicle } from "@/lib/vehicles";
+"use client";
 
-const storageKey = "logos.vehicles.v1";
+import { useQuery } from "convex/react";
+import { useMemo } from "react";
+import { api } from "@/convex/_generated/api";
+import type { Vehicle } from "@/lib/vehicles";
+import { useProgram } from "./program-provider";
+
+function formatDate(timestamp: number) {
+  return new Date(timestamp).toISOString().slice(0, 10);
+}
 
 export function useVehicles() {
-  const [rows, setRows] = useState(vehicles);
-  const [message, setMessage] = useState("");
+  const { active, loading: programLoading } = useProgram();
+  const data = useQuery(api.vehicles.list, active ? { programId: active._id } : "skip");
 
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(storageKey);
-      if (!saved) return;
-      const previous = JSON.parse(saved);
-      const restored = restoreVehicles(previous);
-      setRows(restored);
-      if (previous !== restored) localStorage.setItem(storageKey, JSON.stringify(restored));
-    } catch {
-      setMessage("Saved vehicles could not be loaded.");
-    }
-  }, []);
+  const rows = useMemo<Vehicle[]>(
+    () =>
+      (data ?? []).map((row) => ({
+        id: row._id,
+        reference: row.reference,
+        name: row.name,
+        category: row.category,
+        createdAt: formatDate(row._creationTime),
+        modifiedAt: formatDate(row.modifiedAt),
+      })),
+    [data],
+  );
 
-  function save(next: Vehicle[]) {
-    setRows(next);
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
-      setMessage("");
-    } catch {
-      setMessage("Changes apply to this session only. Browser storage is unavailable.");
-    }
-  }
-
-  return { rows, save, message };
+  return {
+    rows,
+    loading: programLoading || (active !== null && data === undefined),
+    programId: active?._id ?? null,
+  };
 }

@@ -22,22 +22,11 @@ export function ServerMenu() {
 
   return (
     <Popover>
-      <PopoverTrigger
-        aria-label={`Server: ${status}`}
-        title={`Server: ${status}`}
-        render={<Button size="icon" className="relative" />}
-      >
+      <PopoverTrigger aria-label={`Server: ${status}`} title={`Server: ${status}`} render={<Button size="icon" className="relative" />}>
         <BareMetalServer className="size-4.5" aria-hidden />
-        <span
-          aria-hidden
-          className={cn("pointer-events-none absolute top-1 right-1 size-1.5 rounded-full bg-current", statusColor)}
-        />
+        <span aria-hidden className={cn("pointer-events-none absolute top-1 right-1 size-1.5 rounded-full bg-current", statusColor)} />
       </PopoverTrigger>
-      <PopoverContent
-        aria-label="Connection"
-        align="end"
-        initialFocus={(interaction) => interaction === "keyboard"}
-      >
+      <PopoverContent aria-label="Connection" align="end" initialFocus={interaction => interaction === "keyboard"}>
         <button type="button" className={menuItemClass} onClick={reloadConnection}>
           <Renew className="size-4.5" aria-hidden />
           Reload Connection
@@ -55,11 +44,7 @@ export function ServerMenu() {
           {connectionFields.map(({ key, label }) => (
             <div key={key} className={cn(rowClass, "flex items-center justify-between gap-2")}>
               <dt className="shrink-0 text-breadcrumb-foreground">{label}</dt>
-              <dd
-                className="min-w-0 truncate text-right text-muted-foreground"
-                title={details?.[key]}
-                aria-label={details ? undefined : "Unavailable"}
-              >
+              <dd className="min-w-0 truncate text-right text-muted-foreground" title={details?.[key]} aria-label={details ? undefined : "Unavailable"}>
                 {details?.[key] ?? "—"}
               </dd>
             </div>
