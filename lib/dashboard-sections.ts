@@ -14,7 +14,7 @@ export const account = { slug: "account", label: "Account" };
 export const lab = { slug: "lab", label: "Lab", icon: Chemistry };
 
 export const sections = [
-  { slug: "vehicles", label: "Vehicles", icon: Box },
+  { slug: "catalog", label: "Catalog", icon: Box },
   { slug: "operations", label: "Operations", icon: Api },
   { slug: "infrastructure", label: "Infrastructure", icon: Building },
   { slug: "manifest", label: "Manifest", icon: EventSchedule },

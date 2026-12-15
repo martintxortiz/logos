@@ -26,7 +26,7 @@ export function ProgramMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={`${currentProgram} program switcher`}
-        render={<Button className="font-normal text-breadcrumb-foreground" />}
+        render={<Button className="font-normal text-breadcrumb-foreground max-sm:px-1" />}
       >
         {currentProgram}
         <ChevronDown className="size-3 pt-px" aria-hidden="true" />

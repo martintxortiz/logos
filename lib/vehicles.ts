@@ -1,9 +1,11 @@
 import Papa from "papaparse";
 
+export const categories = ["Rocket", "Sat", "Spacecraft", "Probe", "Lander"] as const;
+
 export type Vehicle = {
   reference: string;
   family: string;
-  category: "Rocket" | "Sat";
+  category: (typeof categories)[number];
   createdAt: string;
   modifiedAt: string;
   revisions: number;
@@ -41,11 +43,14 @@ export function mergeVehicles(rows: Vehicle[], csv: string) {
     transform: value => value.trim(),
   });
   if (parsed.errors.length || !parsed.data.length) throw new Error("Check the CSV headers and rows.");
+  return mergeVehicleRows(rows, parsed.data);
+}
 
+export function mergeVehicleRows(rows: Vehicle[], incoming: Record<string, string>[]) {
   const merged = new Map(rows.map(row => [row.reference, row]));
   const names = new Map(rows.map(row => [row.family.toLowerCase(), row.reference]));
   const reserved = new Set<string>();
-  for (const row of parsed.data) {
+  for (const row of incoming) {
     if (!row.reference) continue;
     const ref = row.reference.toUpperCase();
     if (!/^VF-(?:\d{3}|[1-9]\d{3,})$/.test(ref) || ref === "VF-000" || reserved.has(ref)) {
@@ -56,7 +61,7 @@ export function mergeVehicles(rows: Vehicle[], csv: string) {
 
   const today = new Date().toISOString().slice(0, 10);
   let next = 1;
-  for (const row of parsed.data) {
+  for (const row of incoming) {
     const family = row["vehicle family"] || row.family;
     if (!family) throw new Error("Include a Vehicle family name in every row.");
     const key = family.toLowerCase();
@@ -70,8 +75,9 @@ export function mergeVehicles(rows: Vehicle[], csv: string) {
     }
 
     const prior = merged.get(reference);
-    const category = row.category || prior?.category || "Rocket";
-    if (category !== "Rocket" && category !== "Sat") throw new Error("Category must be Rocket or Sat.");
+    const requestedCategory = row.category || prior?.category || "Rocket";
+    const category = categories.find(value => value === requestedCategory);
+    if (!category) throw new Error(`Choose a category from ${categories.join(", ")}.`);
     const revisions = Number(row.revisions || prior?.revisions || 0);
     if (!Number.isSafeInteger(revisions) || revisions < 0) throw new Error("Use a nonnegative revision count.");
     const createdAt = date(prior?.createdAt || row["created at"] || today);
