@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useSelectedLayoutSegment } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { account, lab, sections } from "@/lib/dashboard-sections";
+import { previewGameTime } from "@/lib/flight-plan";
 import { cn } from "@/lib/utils";
 import { useVehicles } from "../use-vehicles";
 import { AccountMenu } from "./account-menu";
@@ -11,14 +12,13 @@ import { NotificationsMenu } from "./notifications-menu";
 import { ProgramMenu } from "./program-menu";
 import { ServerMenu } from "./server-menu";
 
-const previewGameTime = "1951-01-01T00:00:00";
 const [gameDate, gameTime] = previewGameTime.split("T");
 const breadcrumbPages = [...sections, account, lab];
 const currentPageClassName = "cursor-default truncate px-1 text-breadcrumb-foreground select-none sm:px-2.5";
-const breadcrumbLink = "shrink-0 px-1 text-[#126bfe] underline-offset-4 hover:underline sm:px-2.5";
+const breadcrumbLink = "shrink-0 px-1 text-link underline-offset-4 hover:underline sm:px-2.5";
 
 function BreadcrumbSeparator() {
-  return <span aria-hidden="true" className="cursor-default select-none">/</span>;
+  return <span aria-hidden className="cursor-default select-none">/</span>;
 }
 
 function VehicleBreadcrumb({ id }: { id: string }) {

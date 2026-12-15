@@ -13,7 +13,11 @@ const testDetails = {
 };
 
 function readTestConnection() {
-  return localStorage.getItem(testConnectionKey) === "true" ? testDetails : null;
+  try {
+    return localStorage.getItem(testConnectionKey) === "true" ? testDetails : null;
+  } catch {
+    return null;
+  }
 }
 
 const ConnectionContext = createContext<{
@@ -31,8 +35,12 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   function setTestConnection(enabled: boolean) {
-    localStorage.setItem(testConnectionKey, String(enabled));
-    reloadConnection();
+    try {
+      localStorage.setItem(testConnectionKey, String(enabled));
+    } catch {
+      // Ignore storage failures and update session state directly.
+    }
+    setDetails(enabled ? testDetails : null);
   }
 
   function reloadConnection() {

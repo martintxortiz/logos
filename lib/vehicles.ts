@@ -1,4 +1,5 @@
 import Papa from "papaparse";
+import { downloadCsv, toCsv } from "./download-csv";
 
 export const categories = ["Rocket", "Sat", "Spacecraft", "Probe", "Lander"] as const;
 
@@ -93,16 +94,12 @@ export function mergeVehicleRows(rows: Vehicle[], incoming: Record<string, strin
 }
 
 export function vehicleCsv(rows: Vehicle[]) {
-  return Papa.unparse({
-    fields: ["Reference", "Vehicle family", "Category", "Created at", "Last modified", "Revisions"],
-    data: rows.map(row => [row.reference, row.family, row.category, row.createdAt, row.modifiedAt, row.revisions]),
-  }, { escapeFormulae: true });
+  return toCsv(
+    ["Reference", "Vehicle family", "Category", "Created at", "Last modified", "Revisions"],
+    rows.map(row => [row.reference, row.family, row.category, row.createdAt, row.modifiedAt, row.revisions]),
+  );
 }
 
 export function exportVehicles(rows: Vehicle[]) {
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([vehicleCsv(rows)], { type: "text/csv;charset=utf-8" }));
-  link.download = "vehicles.csv";
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  downloadCsv("vehicles.csv", vehicleCsv(rows));
 }

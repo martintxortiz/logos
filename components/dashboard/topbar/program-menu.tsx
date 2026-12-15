@@ -8,7 +8,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { menuItemClass, menuSeparatorClass, panelClass, panelOffset } from "./menu-styles";
 
 const currentProgram = "Starship";
 const programs = [
@@ -29,19 +28,19 @@ export function ProgramMenu() {
         render={<Button className="font-normal text-breadcrumb-foreground max-sm:px-1" />}
       >
         {currentProgram}
-        <ChevronDown className="size-3 pt-px" aria-hidden="true" />
+        <ChevronDown className="size-3" aria-hidden />
       </DropdownMenuTrigger>
-      <DropdownMenuContent sideOffset={panelOffset} className={panelClass}>
-        <DropdownMenuItem className={menuItemClass}>
-          <Add className="size-4.5" aria-hidden="true" />
+      <DropdownMenuContent>
+        <DropdownMenuItem>
+          <Add className="size-4.5" aria-hidden />
           New Program
         </DropdownMenuItem>
-        <DropdownMenuSeparator className={menuSeparatorClass} />
+        <DropdownMenuSeparator />
         <DropdownMenuGroup aria-label="Space programs">
           {programs.map((name) => (
             <DropdownMenuItem
               key={name}
-              className={`${menuItemClass} aria-[current=true]:text-foreground`}
+              className="aria-[current=true]:text-foreground"
               aria-current={name === currentProgram ? "true" : undefined}
             >
               {name}

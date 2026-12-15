@@ -1,3 +1,6 @@
+import { Suspense } from "react";
+import { Manifest } from "@/components/dashboard/manifest";
+import { Infrastructure, Operations } from "@/components/dashboard/program-tables";
 import { Vehicles } from "@/components/dashboard/vehicles";
 import { notFound, redirect } from "next/navigation";
 import { DashboardHeading } from "@/components/dashboard/dashboard-heading";
@@ -16,6 +19,11 @@ export default async function DashboardSection({ params }: { params: Promise<{ s
 
   if (!current) notFound();
   if (section === "catalog") return <Vehicles />;
+  if (section === "operations") return <Operations />;
+  if (section === "infrastructure") return <Infrastructure />;
+  if (section === "manifest") {
+    return <Suspense fallback={<DashboardHeading>Manifest</DashboardHeading>}><Manifest /></Suspense>;
+  }
 
   return <DashboardHeading>{current.label}</DashboardHeading>;
 }

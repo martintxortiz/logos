@@ -24,7 +24,7 @@ export function DashboardNavigation() {
             aria-current={pathname === href || (slug && pathname.startsWith(`${href}/`)) ? "page" : undefined}
             title={label}
           >
-            <Icon className="size-4.5" aria-hidden="true" />
+            <Icon className="size-4.5" aria-hidden />
           </Link>
         );
       })}

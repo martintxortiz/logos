@@ -1,26 +1,28 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is(.dark *, .dark-contrast *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: 'IBM Plex Sans', sans-serif;
+  --font-sans: var(--font-d-din), sans-serif;
   --font-mono: 'IBM Plex Mono', monospace;
   --color-ring: var(--ring);
+  --color-link: var(--link);
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
-  --color-breadcrumb-foreground: color-mix(in oklch, var(--muted-foreground), var(--foreground) 25%);
+  --color-breadcrumb-foreground: color-mix(in srgb, var(--muted-foreground), var(--foreground) 25%);
   --color-topbar-menu: var(--topbar-menu);
-  --color-topbar-menu-highlight: color-mix(in oklch, var(--topbar-menu), var(--foreground) 10%);
+  --color-topbar-menu-border: var(--topbar-menu-border);
+  --color-topbar-menu-highlight: color-mix(in srgb, var(--topbar-menu), var(--foreground) 10%);
   --color-muted: var(--muted);
-  --color-muted-active: color-mix(in oklch, var(--muted), var(--foreground) 10%);
+  --color-muted-active: color-mix(in srgb, var(--muted), var(--foreground) 10%);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
   --color-popover-foreground: var(--popover-foreground);
@@ -37,25 +39,23 @@
 :root {
   --background: oklch(1 0 0);
   --topbar-menu: #ffffff;
-  --foreground: oklch(0.145 0 0);
+  --topbar-menu-border: transparent;
+  --foreground: oklch(0.22 0 0);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
+  --popover-foreground: oklch(0.22 0 0);
   --primary: oklch(0.205 0 0);
   --primary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.97 0 0);
   --muted-foreground: oklch(0.556 0 0);
   --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --accent-foreground: oklch(0.22 0 0);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
+  --border: oklch(0 0 0 / 7%);
+  --input: oklch(0 0 0 / 8%);
   --ring: #126bfe;
+  --link: #126bfe;
   --radius: 0.625rem;
 }
-
-html, body { margin: 0; min-height: 100%; }
-body { font-family: 'IBM Plex Sans', sans-serif; }
-code, pre, kbd, samp { font-family: 'IBM Plex Mono', monospace; }
 
 .dark {
   --background: #111111;
@@ -74,6 +74,27 @@ code, pre, kbd, samp { font-family: 'IBM Plex Mono', monospace; }
   --input: oklch(1 0 0 / 15%);
 }
 
+.dark-contrast {
+  color-scheme: dark;
+  --background: #000000;
+  --foreground: #ffffff;
+  --topbar-menu: #171717;
+  --topbar-menu-border: var(--border);
+  --popover: #171717;
+  --popover-foreground: #ffffff;
+  --primary: #ffffff;
+  --primary-foreground: #000000;
+  --muted: #1c1c1c;
+  --muted-foreground: #e0e0e0;
+  --accent: #262626;
+  --accent-foreground: #ffffff;
+  --destructive: #ff8585;
+  --border: #858585;
+  --input: #858585;
+  --ring: #7cb7ff;
+  --link: #7cb7ff;
+}
+
 @layer base {
   * {
     @apply border-border;
@@ -82,11 +103,20 @@ code, pre, kbd, samp { font-family: 'IBM Plex Mono', monospace; }
     outline: 1px solid var(--ring);
     outline-offset: 0;
   }
-  body {
-    @apply bg-background text-foreground;
+  .dark-contrast :focus-visible {
+    outline-width: 2px;
+  }
+  html, body {
+    min-height: 100%;
   }
   html {
     @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground font-sans;
+  }
+  code, pre, kbd, samp {
+    @apply font-mono;
   }
 }
 
