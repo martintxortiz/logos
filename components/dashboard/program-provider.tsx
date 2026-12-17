@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "convex/react";
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 
@@ -10,6 +10,17 @@ type Program = {
   _creationTime: number;
   name: string;
 };
+
+const selectionKey = "logos:active-program";
+
+function readSelection() {
+  if (typeof window === "undefined") return null;
+  try {
+    return sessionStorage.getItem(selectionKey);
+  } catch {
+    return null;
+  }
+}
 
 const ProgramContext = createContext<{
   programs: Program[] | undefined;
@@ -20,11 +31,29 @@ const ProgramContext = createContext<{
 
 export function ProgramProvider({ children }: { children: ReactNode }) {
   const programs = useQuery(api.programs.list);
-  const [selectedId, setSelectedId] = useState<Id<"programs"> | null>(null);
-  const active = programs?.find((p) => p._id === selectedId) ?? programs?.[0] ?? null;
+  const [selectedId, select] = useState(readSelection);
+  const active = useMemo(
+    () => programs?.find((p) => p._id === selectedId) ?? programs?.[0] ?? null,
+    [programs, selectedId],
+  );
+
+  const setSelectedId = useCallback((id: Id<"programs"> | null) => {
+    select(id);
+    try {
+      if (id) sessionStorage.setItem(selectionKey, id);
+      else sessionStorage.removeItem(selectionKey);
+    } catch {
+      // The in-memory selection still works when storage is disabled.
+    }
+  }, []);
+
+  const value = useMemo(
+    () => ({ programs, loading: programs === undefined, active, setSelectedId }),
+    [programs, active, setSelectedId],
+  );
 
   return (
-    <ProgramContext.Provider value={{ programs, loading: programs === undefined, active, setSelectedId }}>
+    <ProgramContext.Provider value={value}>
       {children}
     </ProgramContext.Provider>
   );

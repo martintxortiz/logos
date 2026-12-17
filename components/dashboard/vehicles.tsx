@@ -1,14 +1,12 @@
 "use client";
 
-import { Add, Calendar, Category, ChevronDown, LetterAa, RecentlyViewed } from "@carbon/icons-react";
+import { Building, Calendar, Category, Cube, LetterAa, RecentlyViewed } from "@carbon/icons-react";
 import { useMutation } from "convex/react";
-import { useSearchParams, type ReadonlyURLSearchParams } from "next/navigation";
+import { useRouter, useSearchParams, type ReadonlyURLSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { ConfirmDeleteDialog, Dialog, DialogContent, useDeleteDialog } from "@/components/ui/dialog";
+import { DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownSelect } from "@/components/ui/dropdown-menu";
 import { fieldLabelClass, inputClass } from "@/components/ui/menu-styles";
 import { Table, type TableColumn } from "@/components/ui/table";
 import { api } from "@/convex/_generated/api";
@@ -16,14 +14,20 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { sectionHref } from "@/lib/dashboard-sections";
 import { exportTableCsv } from "@/lib/download-csv";
 import { day } from "@/lib/flight-plan";
-import { cn } from "@/lib/utils";
+import { formatDisplayId } from "@/lib/id";
+import { unassignVehicleMissions } from "@/lib/local-missions";
+import { readParamList, updateSearchParams } from "@/lib/url-params";
+import { getErrorMessage } from "@/lib/utils";
 import { vehicleCategories, type Vehicle, type VehicleCategory } from "@/lib/vehicles";
-import { DashboardHeading } from "./dashboard-heading";
+import { DashboardBackView, DashboardHeading, LoadingView } from "./dashboard-heading";
+import { CopyReference, DetailDeleteMenu, SectionTabPanel, SectionTabs } from "./detail-ui";
+import { Infrastructure } from "./program-tables";
+import { VehicleTables } from "./vehicle-tables";
 import {
-  checkboxFilter, readParamList, referenceColumn, TableActions, TableToolbar,
-  updateSearchParams, useHiddenColumns, useUrlQuery, type TableFilterItem,
+  checkboxFilter, formatRowTitle, referenceColumn, TableActions, TableToolbar,
+  useHiddenColumns, useUrlQuery, type TableFilterItem,
 } from "./table-controls";
-import { useVehicles } from "./use-vehicles";
+import { useVehicle, useVehicles } from "./use-vehicles";
 
 const dateFields = [
   { key: "createdAt", param: "created", label: "Created at", minWidth: 112, icon: Calendar },
@@ -50,7 +54,7 @@ function CreateVehicleForm({ programId, pending, setPending, onCreated, onCancel
   programId: Id<"programs">;
   pending: boolean;
   setPending: (value: boolean) => void;
-  onCreated: () => void;
+  onCreated: (uuid: string) => void;
   onCancel: () => void;
 }) {
   const createVehicle = useMutation(api.vehicles.create);
@@ -65,11 +69,11 @@ function CreateVehicleForm({ programId, pending, setPending, onCreated, onCancel
     setError(null);
     setPending(true);
     try {
-      await createVehicle({ programId, name: trimmed, category });
+      const uuid = await createVehicle({ programId, name: trimmed, category });
       setPending(false);
-      onCreated();
+      onCreated(uuid);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create vehicle.");
+      setError(getErrorMessage(err, "Could not create vehicle."));
       setPending(false);
     }
   }
@@ -87,25 +91,15 @@ function CreateVehicleForm({ programId, pending, setPending, onCreated, onCancel
 
       <div className={fieldLabelClass}>
         <label htmlFor="new-vehicle-category">Category</label>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            id="new-vehicle-category"
-            disabled={pending}
-            render={<Button type="button" variant="muted" className="h-8 w-full justify-between px-2" />}
-          >
-            <span className={cn("truncate", !category && "text-muted-foreground")}>
-              {category || "Select category"}
-            </span>
-            <ChevronDown className="size-3.5 text-breadcrumb-foreground" aria-hidden />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-(--anchor-width)">
-            <DropdownMenuRadioGroup aria-label="Category" value={category} onValueChange={v => setCategory(v as VehicleCategory)}>
-              {vehicleCategories.map(item => (
-                <DropdownMenuRadioItem key={item} value={item} closeOnClick>{item}</DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <DropdownSelect
+          id="new-vehicle-category"
+          label="Category"
+          options={vehicleCategories}
+          value={category}
+          placeholder="Select category"
+          onChange={setCategory}
+          disabled={pending}
+        />
       </div>
 
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
@@ -118,11 +112,18 @@ function CreateVehicleForm({ programId, pending, setPending, onCreated, onCancel
   );
 }
 
-export function Vehicles() {
+const catalogTabs = [
+  { value: "vehicles", label: "Vehicles", icon: Cube },
+  { value: "infrastructure", label: "Infrastructure", icon: Building },
+] as const;
+const catalogResetParams = ["category"] as const;
+
+function VehiclesTable() {
+  const router = useRouter();
   const { rows, loading, programId } = useVehicles();
   const searchParams = useSearchParams();
-  const [query, setQuery] = useUrlQuery();
-  const [hidden, setHidden, visible] = useHiddenColumns(columns);
+  const [query, setQuery] = useUrlQuery("vehiclesQuery");
+  const [hidden, setHidden, visible] = useHiddenColumns(columns, "vehiclesHidden");
   const [creating, setCreating] = useState(false);
   const [pending, setPending] = useState(false);
 
@@ -144,7 +145,7 @@ export function Vehicles() {
         const age = today - Date.parse(row[key]) / day;
         return age >= 0 && age < dates[key];
       }) &&
-      (!search || [row.name, row.reference, row.category].some(value => value.toLowerCase().includes(search))),
+      (!search || [row.name, row.reference, row.uuid, row.category].some(value => value.toLowerCase().includes(search))),
     );
   }, [rows, selected, dates, search]);
 
@@ -171,32 +172,28 @@ export function Vehicles() {
 
   return (
     <section>
-      <DashboardHeading>Catalog</DashboardHeading>
       <TableToolbar
         searchLabel="Search vehicles"
         query={query}
         setQuery={setQuery}
         filters={filters}
-        leading={
-          <Button type="button" variant="muted" disabled={!programId} onClick={() => setCreating(true)}
-            className="max-[540px]:w-8 max-[540px]:px-0" title="New vehicle">
-            <Add aria-hidden /><span className="max-[540px]:sr-only">New</span>
-          </Button>
-        }
+        create={{ label: "New vehicle", onClick: () => setCreating(true) }}
+        disabled={loading || !programId}
         trailing={
           <TableActions columns={columns} hidden={hidden} setHidden={setHidden}
             disabled={!results.length} onExport={() => exportTableCsv("vehicles.csv", columns, results)} />
         }
       />
       <Table
-        label="Catalog"
+        label="Vehicles"
         rows={results}
         columns={visible}
         loading={loading}
-        rowKey={row => row.reference}
-        rowTitle={row => row.name}
+        emptyMessage={!search && !filters.some(filter => filter.value) ? "No vehicles yet" : undefined}
+        rowKey={row => row.uuid}
+        rowTitle={row => formatRowTitle(row, visible)}
         filterKey={JSON.stringify([search, selected, dates])}
-        rowHref={row => sectionHref("catalog", row.reference)}
+        rowHref={row => sectionHref("catalog", row.uuid)}
       />
 
       <Dialog open={creating} onOpenChange={handleDialogOpenChange}>
@@ -207,15 +204,72 @@ export function Vehicles() {
               pending={pending}
               setPending={setPending}
               onCancel={() => handleDialogOpenChange(false)}
-              onCreated={() => {
-                setQuery("");
-                updateSearchParams({ category: [], created: "", modified: "" });
+              onCreated={uuid => {
                 setCreating(false);
+                router.push(sectionHref("catalog", uuid));
               }}
             />
           )}
         </DialogContent>
       </Dialog>
+    </section>
+  );
+}
+
+export function Catalog() {
+  return (
+    <section>
+      <DashboardHeading>Catalog</DashboardHeading>
+      <SectionTabs label="Catalog sections" tabs={catalogTabs} resetParams={catalogResetParams}>
+        <SectionTabPanel value="vehicles" className="outline-none">
+          <VehiclesTable />
+        </SectionTabPanel>
+        <SectionTabPanel value="infrastructure" className="outline-none">
+          <Infrastructure />
+        </SectionTabPanel>
+      </SectionTabs>
+    </section>
+  );
+}
+
+export function VehicleDetail({ uuid }: { uuid: string }) {
+  const vehicle = useVehicle(uuid);
+  const removeVehicle = useMutation(api.vehicles.remove);
+  const router = useRouter();
+  const { deleting, openDialog, dialogProps } = useDeleteDialog(async () => {
+    if (!vehicle) return;
+    await removeVehicle({ programId: vehicle.programId, id: vehicle._id });
+    try {
+      unassignVehicleMissions(vehicle);
+    } catch {
+      window.alert("Vehicle deleted. Your browser could not clear the vehicle assignment on saved missions. The original missions were kept.");
+    }
+    router.replace(sectionHref("catalog"));
+  }, "Could not delete the vehicle. Try again.");
+
+  if (vehicle === undefined || (vehicle === null && deleting)) return <LoadingView />;
+  if (vehicle === null) return <DashboardBackView heading="Vehicle not found" href={sectionHref("catalog")} backLabel="Catalog" />;
+
+  const displayId = formatDisplayId(vehicle.uuid);
+
+  return (
+    <section>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <DashboardHeading><span className="wrap-anywhere">{vehicle.name}</span></DashboardHeading>
+        <CopyReference value={displayId} />
+        <DetailDeleteMenu label="Delete vehicle" onDelete={openDialog} />
+      </div>
+      <VehicleTables key={uuid} vehicle={vehicle} />
+      <ConfirmDeleteDialog
+        {...dialogProps}
+        title="Delete vehicle"
+        description={
+          <>
+            Permanently delete <strong>{vehicle.name}</strong> (<code className="text-xs">{displayId}</code>) and its assemblies?
+            Missions will be kept with no vehicle assigned.
+          </>
+        }
+      />
     </section>
   );
 }

@@ -12,8 +12,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <DashboardTopbar />
           <div className="flex min-h-0 flex-1">
             <DashboardNavigation />
-            <ScrollArea className="min-w-0 flex-1" contentClassName="p-4">
-              <main>{children}</main>
+            <ScrollArea className="min-w-0 flex-1" contentClassName="flex min-h-full flex-col p-4">
+              <main className="flex flex-1 flex-col">{children}</main>
             </ScrollArea>
           </div>
         </div>

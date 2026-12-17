@@ -1,6 +1,6 @@
-import { DashboardItemView } from "@/components/dashboard/dashboard-heading";
+import { VehicleDetail } from "@/components/dashboard/vehicles";
 
 export default async function CatalogItem({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return <DashboardItemView id={id} section="catalog" label="Catalog" />;
+  return <VehicleDetail uuid={decodeURIComponent(id)} />;
 }

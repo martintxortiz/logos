@@ -1,7 +1,9 @@
+import { encodeDisplayId } from "@/lib/id";
+
 // Preview clock shared with the dashboard until game time comes from KSP.
 export const previewGameTime = "1951-01-01T00:00:00";
 export const now = Date.parse(previewGameTime + "Z");
-export const hour = 3_600_000;
+const hour = 3_600_000;
 export const day = 86_400_000;
 
 export function gameTime(time: number) {
@@ -18,18 +20,53 @@ const pads = {
   "Mahi Mahi": "Mahi Mahi",
 };
 
-export const infrastructure = [
+export const launchPads = Object.keys(pads);
+
+export const facilityCategories = ["Launch pad", "Runway"] as const;
+type FacilityCategory = (typeof facilityCategories)[number];
+
+export type Facility = {
+  reference: string;
+  name: string;
+  category: FacilityCategory;
+  createdAt: string;
+  site: string;
+};
+
+function previewId(seed: number) {
+  let state = (seed * 0x9e3779b1) >>> 0;
+  const bytes = new Uint8Array(16);
+  for (let i = 0; i < 16; i++) {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    bytes[i] = ((t ^ (t >>> 14)) >>> 0) & 0xff;
+  }
+  return encodeDisplayId(bytes);
+}
+
+const initialFacilityDate = previewGameTime.slice(0, 10);
+
+const facilitySeeds: readonly Omit<Facility, "reference" | "createdAt">[] = [
   ...Object.entries(pads).map(([pad, site]) => ({
-    reference: pad + " Launch Pad", site, type: "Launch pad",
+    name: `${pad} Launch Pad`,
+    category: "Launch pad" as const,
+    site,
   })),
-  { reference: "KSC Runway", site: "Kerbal Space Center", type: "Runway" },
-  { reference: "Island Airfield", site: "Island Airfield", type: "Runway" },
-  { reference: "Dessert Airfield", site: "Dessert", type: "Runway" },
+  { name: "KSC Runway", category: "Runway", site: "Kerbal Space Center" },
+  { name: "Island Airfield", category: "Runway", site: "Island Airfield" },
+  { name: "Dessert Airfield", category: "Runway", site: "Dessert" },
 ];
+
+export const infrastructure: Facility[] = facilitySeeds.map((item, index) => ({
+  reference: previewId(1001 + index),
+  ...item,
+  createdAt: initialFacilityDate,
+}));
 
 function flight(id: number, name: string, vehicle: string, pad: keyof typeof pads, launchDay: number, launchHour: number) {
   return {
-    reference: `OP-${String(id).padStart(3, "0")}`, name, vehicle, pad,
+    reference: previewId(id), name, vehicle, pad,
     launch: now + launchDay * day + launchHour * hour,
   };
 }
@@ -61,3 +98,14 @@ export const operations = [
   // Next year for multi-year navigation.
   flight(20, "SLS04-ART4", "SLS", "KSC", 380, 12),
 ];
+
+const facilityNameByRef = new Map(infrastructure.map(row => [row.reference, row.name]));
+const operationNameByRef = new Map(operations.map(row => [row.reference, row.name]));
+
+export function facilityName(reference: string) {
+  return facilityNameByRef.get(reference) ?? reference;
+}
+
+export function operationName(reference: string) {
+  return operationNameByRef.get(reference) ?? reference;
+}

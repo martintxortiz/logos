@@ -7,15 +7,15 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-d-din), sans-serif;
+  /* TEST: revert to D-DIN by uncommenting below */
+  /* --font-sans: var(--font-d-din), sans-serif; */
+  --font-sans: 'IBM Plex Sans', sans-serif;
   --font-mono: 'IBM Plex Mono', monospace;
   --color-ring: var(--ring);
   --color-link: var(--link);
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
   --color-breadcrumb-foreground: color-mix(in srgb, var(--muted-foreground), var(--foreground) 25%);
   --color-topbar-menu: var(--topbar-menu);
@@ -25,15 +25,6 @@
   --color-muted-active: color-mix(in srgb, var(--muted), var(--foreground) 10%);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
 :root {
@@ -42,20 +33,15 @@
   --topbar-menu: #ffffff;
   --topbar-menu-border: var(--border);
   --foreground: #171717;
-  --popover: #ffffff;
-  --popover-foreground: #171717;
   --primary: #171717;
   --primary-foreground: #ffffff;
   --muted: #ececec;
   --muted-foreground: #5c5c5c;
-  --accent: #ececec;
-  --accent-foreground: #171717;
   --destructive: #dc2626;
   --border: #0000001f;
   --input: #0000002e;
   --ring: #126bfe;
   --link: #0b57d0;
-  --radius: 0.625rem;
 }
 
 .dark {
@@ -64,14 +50,10 @@
   --topbar-menu: #303030;
   --topbar-menu-border: transparent;
   --foreground: oklch(0.985 0 0);
-  --popover: oklch(0.24 0 0);
-  --popover-foreground: oklch(0.985 0 0);
   --primary: oklch(0.922 0 0);
   --primary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.269 0 0);
   --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
@@ -83,14 +65,10 @@
   --foreground: #ffffff;
   --topbar-menu: #2c2c2c;
   --topbar-menu-border: var(--border);
-  --popover: #2c2c2c;
-  --popover-foreground: #ffffff;
   --primary: #ffffff;
   --primary-foreground: #000000;
   --muted: #1c1c1c;
   --muted-foreground: #e0e0e0;
-  --accent: #262626;
-  --accent-foreground: #ffffff;
   --destructive: #ff8585;
   --border: #858585;
   --input: #858585;

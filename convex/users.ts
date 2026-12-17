@@ -35,7 +35,7 @@ export const upsertUser = internalMutation({
       .withIndex("by_username", (q) => q.eq("username", normalized))
       .unique();
     if (existing) {
-      await ctx.db.patch(existing._id, { passwordHash });
+      await ctx.db.patch("users", existing._id, { passwordHash });
       return existing._id;
     }
     return await ctx.db.insert("users", { username: normalized, passwordHash });

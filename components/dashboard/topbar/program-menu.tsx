@@ -8,13 +8,25 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import type { Id } from "@/convex/_generated/dataModel";
 import { useProgram } from "../program-provider";
 
-export function ProgramMenu() {
+export function ProgramMenu({ switchHref }: { switchHref?: string }) {
   const { programs, loading, active, setSelectedId } = useProgram();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [pending, setPending] = useState(false);
+
+  function handleDialogOpenChange(open: boolean) {
+    if (!pending) setCreating(open);
+  }
+
+  function selectProgram(id: Id<"programs">) {
+    if (id === active?._id) return;
+    setSelectedId(id);
+    if (switchHref) router.replace(switchHref);
+  }
 
   return (
     <>
@@ -43,7 +55,7 @@ export function ProgramMenu() {
             {(programs ?? []).map(program => (
               <div key={program._id} className="group/program-row relative flex items-center">
                 <DropdownMenuItem
-                  onClick={() => setSelectedId(program._id)}
+                  onClick={() => selectProgram(program._id)}
                   className="pr-8 group-hover/program-row:bg-topbar-menu-highlight group-hover/program-row:text-foreground aria-[current=true]:text-foreground"
                   aria-current={program._id === active?._id ? "true" : undefined}
                 >
@@ -69,15 +81,16 @@ export function ProgramMenu() {
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <Dialog open={creating} onOpenChange={setCreating}>
-        <DialogContent title="New program">
+      <Dialog open={creating} onOpenChange={handleDialogOpenChange}>
+        <DialogContent title="New program" closeDisabled={pending}>
           {creating && (
             <CreateProgramForm
               inputId="new-program-name"
               submitLabel="Create"
-              onCancel={() => setCreating(false)}
+              onPendingChange={setPending}
+              onCancel={() => handleDialogOpenChange(false)}
               onCreated={id => {
-                setSelectedId(id);
+                selectProgram(id);
                 setCreating(false);
               }}
             />

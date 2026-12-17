@@ -1,16 +1,17 @@
 "use client";
 
-import * as React from "react";
+import type { ComponentProps } from "react";
+import { ChevronDown } from "@carbon/icons-react";
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { CheckIcon, ChevronRightIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "./button";
 import { menuItemClass, menuSeparatorClass, panelOffset, popupSurfaceClass } from "./menu-styles";
 import { ScrollArea } from "./scroll-area";
 
 const indicatorClass = "pointer-events-none absolute right-2 flex items-center justify-center";
 
 export const DropdownMenu = (props: MenuPrimitive.Root.Props) => <MenuPrimitive.Root data-slot="dropdown-menu" {...props} />;
-export const DropdownMenuPortal = (props: MenuPrimitive.Portal.Props) => <MenuPrimitive.Portal data-slot="dropdown-menu-portal" {...props} />;
 export const DropdownMenuTrigger = (props: MenuPrimitive.Trigger.Props) => <MenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} />;
 export const DropdownMenuGroup = (props: MenuPrimitive.Group.Props) => <MenuPrimitive.Group data-slot="dropdown-menu-group" {...props} />;
 export const DropdownMenuSub = (props: MenuPrimitive.SubmenuRoot.Props) => <MenuPrimitive.SubmenuRoot data-slot="dropdown-menu-sub" {...props} />;
@@ -49,12 +50,11 @@ export function DropdownMenuContent({
   );
 }
 
-export function DropdownMenuLabel({ className, inset, ...props }: MenuPrimitive.GroupLabel.Props & { inset?: boolean }) {
+export function DropdownMenuLabel({ className, ...props }: MenuPrimitive.GroupLabel.Props) {
   return (
     <MenuPrimitive.GroupLabel
       data-slot="dropdown-menu-label"
-      data-inset={inset}
-      className={cn("px-1.5 py-1 text-xs font-medium text-muted-foreground data-inset:pl-7", className)}
+      className={cn("px-1.5 py-1 text-xs font-medium text-muted-foreground", className)}
       {...props}
     />
   );
@@ -62,14 +62,12 @@ export function DropdownMenuLabel({ className, inset, ...props }: MenuPrimitive.
 
 export function DropdownMenuItem({
   className,
-  inset,
   variant = "default",
   ...props
-}: MenuPrimitive.Item.Props & { inset?: boolean; variant?: "default" | "destructive" }) {
+}: MenuPrimitive.Item.Props & { variant?: "default" | "destructive" }) {
   return (
     <MenuPrimitive.Item
       data-slot="dropdown-menu-item"
-      data-inset={inset}
       data-variant={variant}
       className={cn(
         "group/dropdown-menu-item",
@@ -84,15 +82,13 @@ export function DropdownMenuItem({
 
 export function DropdownMenuSubTrigger({
   className,
-  inset,
   hideArrow,
   children,
   ...props
-}: MenuPrimitive.SubmenuTrigger.Props & { inset?: boolean; hideArrow?: boolean }) {
+}: MenuPrimitive.SubmenuTrigger.Props & { hideArrow?: boolean }) {
   return (
     <MenuPrimitive.SubmenuTrigger
       data-slot="dropdown-menu-sub-trigger"
-      data-inset={inset}
       className={cn(
         menuItemClass,
         "data-popup-open:bg-topbar-menu-highlight data-popup-open:text-foreground data-open:bg-topbar-menu-highlight data-open:text-foreground",
@@ -113,7 +109,7 @@ export function DropdownMenuSubContent({
   sideOffset = 0,
   className,
   ...props
-}: React.ComponentProps<typeof DropdownMenuContent>) {
+}: ComponentProps<typeof DropdownMenuContent>) {
   return (
     <DropdownMenuContent
       data-slot="dropdown-menu-sub-content"
@@ -127,11 +123,10 @@ export function DropdownMenuSubContent({
   );
 }
 
-export function DropdownMenuCheckboxItem({ className, children, checked, inset, ...props }: MenuPrimitive.CheckboxItem.Props & { inset?: boolean }) {
+export function DropdownMenuCheckboxItem({ className, children, checked, ...props }: MenuPrimitive.CheckboxItem.Props) {
   return (
     <MenuPrimitive.CheckboxItem
       data-slot="dropdown-menu-checkbox-item"
-      data-inset={inset}
       className={cn(menuItemClass, "pr-7", className)}
       checked={checked}
       {...props}
@@ -144,11 +139,10 @@ export function DropdownMenuCheckboxItem({ className, children, checked, inset, 
   );
 }
 
-export function DropdownMenuRadioItem({ className, children, inset, ...props }: MenuPrimitive.RadioItem.Props & { inset?: boolean }) {
+export function DropdownMenuRadioItem({ className, children, ...props }: MenuPrimitive.RadioItem.Props) {
   return (
     <MenuPrimitive.RadioItem
       data-slot="dropdown-menu-radio-item"
-      data-inset={inset}
       className={cn(menuItemClass, "pr-7", className)}
       {...props}
     >
@@ -164,12 +158,35 @@ export function DropdownMenuSeparator({ className, ...props }: MenuPrimitive.Sep
   return <MenuPrimitive.Separator data-slot="dropdown-menu-separator" className={cn(menuSeparatorClass, className)} {...props} />;
 }
 
-export function DropdownMenuShortcut({ className, ...props }: React.ComponentProps<"span">) {
+export function DropdownSelect<T extends string>({ id, label, options, value, placeholder, onChange, disabled }: {
+  id?: string;
+  label: string;
+  options: readonly T[];
+  value: NoInfer<T> | "";
+  placeholder?: string;
+  onChange: (value: NoInfer<T>) => void;
+  disabled?: boolean;
+}) {
   return (
-    <span
-      data-slot="dropdown-menu-shortcut"
-      className={cn("ml-auto text-xs tracking-widest text-muted-foreground group-focus/dropdown-menu-item:text-accent-foreground", className)}
-      {...props}
-    />
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        id={id}
+        aria-label={id ? undefined : `${label}: ${value}`}
+        disabled={disabled}
+        render={<Button type="button" variant="muted" className="w-full justify-between px-2" />}
+      >
+        <span className={cn("truncate", !value && "text-muted-foreground")}>{value || placeholder}</span>
+        <ChevronDown className="size-3.5 text-breadcrumb-foreground" aria-hidden />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="w-(--anchor-width)">
+        <DropdownMenuRadioGroup aria-label={label} value={value} onValueChange={next => onChange(next as T)}>
+          {options.map(option => (
+            <DropdownMenuRadioItem key={option} value={option} closeOnClick>
+              <span className="wrap-anywhere">{option}</span>
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

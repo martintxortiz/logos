@@ -6,7 +6,7 @@ type ButtonSize = "default" | "icon";
 type ButtonVariant = "ghost" | "muted" | "primary" | "destructive";
 
 export const pagerButtonClass =
-  "size-7 text-muted-foreground hover:bg-transparent hover:text-foreground active:bg-transparent";
+  "size-6 text-muted-foreground hover:bg-transparent hover:text-foreground active:bg-transparent";
 
 const variantClasses: Record<ButtonVariant, string | undefined> = {
   ghost: undefined,

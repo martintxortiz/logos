@@ -2,6 +2,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { requireOwnedProgram, requireUserId, validateName } from "./lib";
+import { deleteVehicle } from "./vehicles";
 
 export const hasAny = query({
   args: {},
@@ -33,6 +34,17 @@ export const create = mutation({
   },
 });
 
+export const rename = mutation({
+  args: { id: v.id("programs"), name: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { id, name }) => {
+    const program = await requireOwnedProgram(ctx, id);
+    const validated = validateName(name, "Program");
+    if (program.name !== validated) await ctx.db.patch("programs", id, { name: validated });
+    return null;
+  },
+});
+
 export const remove = mutation({
   args: { id: v.id("programs") },
   returns: v.object({ hasRemaining: v.boolean() }),
@@ -40,7 +52,7 @@ export const remove = mutation({
     const userId = await requireUserId(ctx);
     await requireOwnedProgram(ctx, id, userId);
     const vehicles = await ctx.db.query("vehicles").withIndex("by_program", q => q.eq("programId", id)).collect();
-    for (const vehicle of vehicles) await ctx.db.delete("vehicles", vehicle._id);
+    for (const vehicle of vehicles) await deleteVehicle(ctx, vehicle._id);
     await ctx.db.delete("programs", id);
     const remaining = await ctx.db.query("programs").withIndex("by_user", q => q.eq("userId", userId)).first();
     return { hasRemaining: remaining !== null };

@@ -1,72 +1,76 @@
-import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
-import { getOwnedProgram, requireOwnedProgram, requireUserId, validateName } from "./lib";
-import { vehicleCategoryValidator } from "./schema";
+import { internal } from "./_generated/api";
+import { mutation, internalMutation, query, type MutationCtx } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
+import { getOwnedProgram, requireOwnedProgram, requireOwnedVehicle, validateName } from "./lib";
+import { vehicleCategoryValidator, vehicleFields, vehicleSpecsValidator } from "./schema";
 
-const MAX_REFERENCE_ATTEMPTS = 32;
-
-export function formatReferenceToken(value: number): string {
-  return (value & 0xffff).toString(16).toUpperCase().padStart(4, "0");
-}
-
-function randomReference(): string {
-  const value = new Uint16Array(1);
-  crypto.getRandomValues(value);
-  return formatReferenceToken(value[0]);
-}
+const vehicleValidator = v.object({ _id: v.id("vehicles"), _creationTime: v.number(), ...vehicleFields });
 
 export const list = query({
   args: { programId: v.id("programs") },
-  returns: v.array(
-    v.object({
-      _id: v.id("vehicles"),
-      _creationTime: v.number(),
-      reference: v.string(),
-      name: v.string(),
-      category: vehicleCategoryValidator,
-      modifiedAt: v.number(),
-    }),
-  ),
+  returns: v.array(vehicleValidator),
   handler: async (ctx, { programId }) => {
-    const userId = await getAuthUserId(ctx);
-    if (userId === null || (await getOwnedProgram(ctx, programId, userId)) === null) return [];
+    if (!(await getOwnedProgram(ctx, programId))) return [];
     const rows = await ctx.db.query("vehicles").withIndex("by_program", q => q.eq("programId", programId)).collect();
-    return rows.map(({ _id, _creationTime, reference, name, category, modifiedAt }) => ({
-      _id, _creationTime, reference, name, category, modifiedAt,
+    return rows.map(({ _id, _creationTime, uuid, name, category, modifiedAt }) => ({
+      _id, programId, _creationTime, uuid, name, category, modifiedAt,
     }));
+  },
+});
+
+export const get = query({
+  args: { programId: v.id("programs"), uuid: v.string() },
+  returns: v.union(v.null(), vehicleValidator),
+  handler: async (ctx, { programId, uuid }) => {
+    if (!(await getOwnedProgram(ctx, programId))) return null;
+    const row = await ctx.db.query("vehicles").withIndex("by_uuid", q => q.eq("uuid", uuid)).first();
+    return row?.programId === programId ? row : null;
+  },
+});
+
+export async function deleteVehicle(ctx: MutationCtx, vehicleId: Id<"vehicles">) {
+  await ctx.db.delete("vehicles", vehicleId);
+  await ctx.scheduler.runAfter(0, internal.assemblies.removeForDeletedVehicle, { vehicleId });
+}
+
+export const remove = mutation({
+  args: { programId: v.id("programs"), id: v.id("vehicles") },
+  returns: v.null(),
+  handler: async (ctx, { programId, id }) => {
+    await requireOwnedVehicle(ctx, programId, id);
+    await deleteVehicle(ctx, id);
+    return null;
+  },
+});
+
+// shortcut: dev-only way to fill specs until configurations can be imported from KSP; replace with the import flow.
+export const setSpecs = internalMutation({
+  args: { uuid: v.string(), specs: vehicleSpecsValidator },
+  returns: v.null(),
+  handler: async (ctx, { uuid, specs }) => {
+    const row = await ctx.db.query("vehicles").withIndex("by_uuid", q => q.eq("uuid", uuid)).first();
+    if (row === null) throw new Error("Vehicle not found.");
+    await ctx.db.patch("vehicles", row._id, { specs, modifiedAt: Date.now() });
+    return null;
   },
 });
 
 export const create = mutation({
   args: { programId: v.id("programs"), name: v.string(), category: vehicleCategoryValidator },
-  returns: v.id("vehicles"),
+  returns: v.string(),
   handler: async (ctx, args) => {
-    const userId = await requireUserId(ctx);
-    await requireOwnedProgram(ctx, args.programId, userId);
+    await requireOwnedProgram(ctx, args.programId);
     const name = validateName(args.name, "Vehicle");
 
-    // shortcut: retries 32 random 16-bit draws; fine for small catalogs, switch to wider tokens if a program approaches 65k vehicles
-    let reference: string | null = null;
-    for (let attempt = 0; attempt < MAX_REFERENCE_ATTEMPTS; attempt++) {
-      const candidate = randomReference();
-      const existing = await ctx.db
-        .query("vehicles")
-        .withIndex("by_program_reference", q => q.eq("programId", args.programId).eq("reference", candidate))
-        .first();
-      if (existing === null) {
-        reference = candidate;
-        break;
-      }
-    }
-    if (reference === null) throw new Error("Could not generate a unique vehicle reference.");
-
-    return await ctx.db.insert("vehicles", {
+    const uuid = crypto.randomUUID();
+    await ctx.db.insert("vehicles", {
       programId: args.programId,
-      reference,
+      uuid,
       name,
       category: args.category,
       modifiedAt: Date.now(),
     });
+    return uuid;
   },
 });

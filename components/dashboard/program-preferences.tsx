@@ -3,47 +3,89 @@
 import { TrashCan } from "@carbon/icons-react";
 import { useMutation } from "convex/react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { surfaceClass } from "@/components/ui/menu-styles";
+import { ConfirmDeleteDialog, useDeleteDialog } from "@/components/ui/dialog";
+import { inputClass, surfaceClass } from "@/components/ui/menu-styles";
 import { api } from "@/convex/_generated/api";
-import { cn } from "@/lib/utils";
+import { cn, getErrorMessage } from "@/lib/utils";
 import { DashboardHeading } from "./dashboard-heading";
 import { useProgram } from "./program-provider";
 
 export function ProgramPreferences() {
   const { active, loading, setSelectedId } = useProgram();
+  const renameProgram = useMutation(api.programs.rename);
   const removeProgram = useMutation(api.programs.remove);
   const router = useRouter();
-  const [confirming, setConfirming] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  function handleOpenChange(open: boolean) {
-    if (pending) return;
-    setConfirming(open);
-    if (!open) setError(null);
-  }
+  const [name, setName] = useState(active?.name ?? "");
+  const [renaming, setRenaming] = useState(false);
+  const [renameError, setRenameError] = useState<string | null>(null);
 
-  async function handleDelete() {
+  const { openDialog, dialogProps } = useDeleteDialog(async () => {
     if (!active) return;
-    setError(null);
-    setPending(true);
+    const { hasRemaining } = await removeProgram({ id: active._id });
+    setSelectedId(null);
+    router.push(hasRemaining ? "/dashboard" : "/onboarding");
+    router.refresh();
+  }, "Could not delete program.");
+
+  useEffect(() => {
+    setName(active?.name ?? "");
+    setRenameError(null);
+  }, [active?._id, active?.name]);
+
+  async function handleRename(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const trimmed = name.trim();
+    if (!active || !trimmed || trimmed === active.name || renaming) return;
+    setRenameError(null);
+    setRenaming(true);
     try {
-      const { hasRemaining } = await removeProgram({ id: active._id });
-      setSelectedId(null);
-      router.push(hasRemaining ? "/dashboard" : "/onboarding");
-      router.refresh();
+      await renameProgram({ id: active._id, name: trimmed });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not delete program.");
-      setPending(false);
+      setRenameError(getErrorMessage(err, "Could not rename program."));
+    } finally {
+      setRenaming(false);
     }
   }
+
+  const trimmed = name.trim();
 
   return (
     <div className="flex max-w-sm flex-col gap-4">
       <DashboardHeading>Program Preferences</DashboardHeading>
+
+      <form onSubmit={handleRename} className={cn(surfaceClass, "flex flex-col gap-2.5 p-3")}>
+        <div className="min-w-0">
+          <label htmlFor="rename-program-name" className="text-sm text-foreground">Rename program</label>
+          <p className="truncate text-xs text-muted-foreground">
+            {loading ? "Loading program…" : active ? `Update the name for ${active.name}.` : "No program selected."}
+          </p>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <input
+            id="rename-program-name"
+            name="name"
+            type="text"
+            value={name}
+            onChange={event => setName(event.target.value)}
+            maxLength={80}
+            required
+            disabled={!active || renaming}
+            className={cn(inputClass, "min-w-0 flex-1")}
+          />
+          <Button
+            type="submit"
+            variant="primary"
+            loading={renaming}
+            disabled={!active || !trimmed || trimmed === active.name}
+          >
+            Save
+          </Button>
+        </div>
+        {renameError && <p role="alert" className="text-xs text-destructive">{renameError}</p>}
+      </form>
 
       <div className={cn(surfaceClass, "flex items-center justify-between gap-4 p-3")}>
         <div className="min-w-0">
@@ -52,24 +94,20 @@ export function ProgramPreferences() {
             {loading ? "Loading program…" : active ? `Permanently delete ${active.name}.` : "No program selected."}
           </p>
         </div>
-        <Button type="button" variant="destructive" disabled={!active} onClick={() => setConfirming(true)}>
+        <Button type="button" variant="destructive" disabled={!active || renaming} onClick={openDialog}>
           <TrashCan aria-hidden />
           Delete
         </Button>
       </div>
 
-      <Dialog open={confirming} onOpenChange={handleOpenChange}>
-        <DialogContent title="Delete program" closeDisabled={pending}>
-          <p className="text-sm text-breadcrumb-foreground">
-            Delete <span className="font-medium text-foreground">{active?.name}</span>? This action cannot be undone.
-          </p>
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-          <div className="mt-1 grid grid-cols-2 gap-1.5">
-            <Button type="button" variant="muted" disabled={pending} onClick={() => handleOpenChange(false)} className="w-full">Cancel</Button>
-            <Button type="button" variant="destructive" loading={pending} onClick={handleDelete} className="w-full">Delete</Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDeleteDialog
+        {...dialogProps}
+        title="Delete program"
+        description={
+          <>Delete <span className="font-medium text-foreground">{active?.name}</span>? This action cannot be undone.</>
+        }
+        actionsClassName="mt-1"
+      />
     </div>
   );
 }

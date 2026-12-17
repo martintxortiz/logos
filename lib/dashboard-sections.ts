@@ -1,9 +1,7 @@
 import {
   Api,
-  Building,
   Chemistry,
   Cube,
-  EventSchedule,
   Microscope,
   ProductionEnvironment,
   SettingsAdjust,
@@ -18,8 +16,6 @@ export const lab = { slug: "lab", label: "Lab", icon: Chemistry };
 export const sections = [
   { slug: "catalog", label: "Catalog", icon: Cube },
   { slug: "operations", label: "Operations", icon: Api },
-  { slug: "infrastructure", label: "Infrastructure", icon: Building },
-  { slug: "manifest", label: "Manifest", icon: EventSchedule },
   { slug: "analysis", label: "Analysis", icon: Microscope },
   { slug: "explorer", label: "Explorer", icon: Wikis },
   { slug: "environments", label: "Environments", icon: ProductionEnvironment },
@@ -29,4 +25,8 @@ export const sections = [
 export function sectionHref(slug: string, id?: string) {
   if (!slug) return "/dashboard";
   return id ? `/dashboard/${slug}/${encodeURIComponent(id)}` : `/dashboard/${slug}`;
+}
+
+export function assemblyHref(vehicleId: string, assemblyId: string) {
+  return `${sectionHref("catalog", vehicleId)}/assemblies/${encodeURIComponent(assemblyId)}`;
 }

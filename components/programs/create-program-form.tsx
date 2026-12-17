@@ -6,19 +6,25 @@ import { Button } from "@/components/ui/button";
 import { fieldLabelClass, inputClass } from "@/components/ui/menu-styles";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { cn } from "@/lib/utils";
+import { cn, getErrorMessage } from "@/lib/utils";
 
-export function CreateProgramForm({ inputId, submitLabel, onCreated, onCancel, className }: {
+export function CreateProgramForm({ inputId, submitLabel, onCreated, onCancel, onPendingChange, className }: {
   inputId: string;
   submitLabel: string;
   onCreated: (id: Id<"programs">) => void;
   onCancel?: () => void;
+  onPendingChange?: (pending: boolean) => void;
   className?: string;
 }) {
   const createProgram = useMutation(api.programs.create);
   const [name, setName] = useState("");
-  const [pending, setPending] = useState(false);
+  const [pending, setPendingState] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  function setPending(next: boolean) {
+    setPendingState(next);
+    onPendingChange?.(next);
+  }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -27,9 +33,11 @@ export function CreateProgramForm({ inputId, submitLabel, onCreated, onCancel, c
     setError(null);
     setPending(true);
     try {
-      onCreated(await createProgram({ name: trimmed }));
+      const id = await createProgram({ name: trimmed });
+      if (onCancel) setPending(false);
+      onCreated(id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create program.");
+      setError(getErrorMessage(err, "Could not create program."));
       setPending(false);
     }
   }

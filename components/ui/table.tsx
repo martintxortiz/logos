@@ -1,7 +1,6 @@
 "use client";
 
 import { ArrowDown, ArrowUp, ArrowsVertical, ChevronDown, ChevronLeft, ChevronRight } from "@carbon/icons-react";
-import { CircularDots } from "loading-dev";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type Key, type ReactNode } from "react";
@@ -16,6 +15,14 @@ import { ScrollArea } from "./scroll-area";
 const minimumColumnWidth = 88;
 const resizeStep = 12;
 const pageSizes = [5, 10, 25, 50];
+const numericCollator = new Intl.Collator(undefined, { numeric: true });
+const skeletonRows = [
+  ["w-12", "w-36", "w-20", "w-24", "w-24"],
+  ["w-12", "w-28", "w-24", "w-24", "w-24"],
+  ["w-12", "w-40", "w-16", "w-24", "w-24"],
+  ["w-12", "w-32", "w-20", "w-24", "w-24"],
+  ["w-12", "w-24", "w-20", "w-24", "w-24"],
+];
 
 export type TableColumn<T> = {
   key: keyof T & string;
@@ -29,14 +36,15 @@ type TableProps<T> = {
   label: string;
   filterKey?: string;
   loading?: boolean;
+  emptyMessage?: string;
   rows: T[];
   rowKey: (row: T) => Key;
-  rowHref?: (row: T) => string;
+  rowHref?: (row: T) => string | undefined;
   rowTitle?: (row: T) => string;
   columns: TableColumn<T>[];
 };
 
-export function Table<T>({ label, filterKey, loading, rows, rowKey, rowHref, rowTitle, columns }: TableProps<T>) {
+export function Table<T>({ label, filterKey, loading, emptyMessage = "No results", rows, rowKey, rowHref, rowTitle, columns }: TableProps<T>) {
   const searchParams = useSearchParams();
   const [weights, setWeights] = useState<Record<string, number>>({});
   const [resizing, setResizing] = useState<string>();
@@ -64,7 +72,7 @@ export function Table<T>({ label, filterKey, loading, rows, rowKey, rowHref, row
 
   const ordered = useMemo(() => (
     sortKey ? [...rows].sort((a, b) =>
-      String(a[sortKey]).localeCompare(String(b[sortKey]), undefined, { numeric: true }) * (sortDesc ? -1 : 1)
+      numericCollator.compare(String(a[sortKey]), String(b[sortKey])) * (sortDesc ? -1 : 1)
     ) : rows
   ), [rows, sortKey, sortDesc]);
 
@@ -102,7 +110,7 @@ export function Table<T>({ label, filterKey, loading, rows, rowKey, rowHref, row
   return (
     <div className="@container rounded-xs border">
       <ScrollArea orientation="horizontal">
-        <table aria-label={label} className="w-full table-fixed text-left text-sm whitespace-nowrap" style={{ minWidth: baseWidth + extraWidth }}>
+        <table aria-label={label} aria-busy={loading || undefined} className="w-full table-fixed text-left text-sm whitespace-nowrap" style={{ minWidth: baseWidth + extraWidth }}>
           <colgroup>
             {columns.map(({ key }, index) => (
               <col key={key} style={{ width: `calc(${minimums[index]}px + ${flexibleWidth} * ${shares[index] / total})` }} />
@@ -165,10 +173,11 @@ export function Table<T>({ label, filterKey, loading, rows, rowKey, rowHref, row
               <tr key={rowKey(row)} title={rowTitle?.(row)} className="relative divide-x divide-border/75 hover:bg-muted/50">
                 {columns.map((column, index) => {
                   const content = <div className="truncate">{column.cell(row)}</div>;
+                  const href = index === 0 ? rowHref?.(row) : undefined;
                   return (
                     <td key={column.key} className="h-9 px-3">
-                      {rowHref && index === 0 ? (
-                        <Link href={rowHref(row)} aria-label={`Open ${String(rowKey(row))}`}
+                      {href ? (
+                        <Link href={href} aria-label={`Open ${rowTitle?.(row) ?? String(rowKey(row))}`}
                           className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring">
                           {content}
                         </Link>
@@ -179,31 +188,37 @@ export function Table<T>({ label, filterKey, loading, rows, rowKey, rowHref, row
               </tr>
             ))}
             {!rows.length && (
-              <tr>
-                <td colSpan={columns.length} className="py-8 text-center text-muted-foreground">
-                  {loading ? (
-                    <div role="status" aria-label="Loading" className="grid place-items-center">
-                      <CircularDots size={18} className="size-4.5" />
-                    </div>
-                  ) : (
-                    <span role="status">No results</span>
-                  )}
-                </td>
-              </tr>
+              loading ? (
+                skeletonRows.map((widths, rowIndex) => (
+                  <tr key={rowIndex} aria-hidden className="divide-x divide-border/75">
+                    {columns.map((column, colIndex) => (
+                      <td key={column.key} className="h-9 px-3">
+                        <div className={cn("h-3.5 max-w-full animate-pulse rounded-xs bg-muted", widths[colIndex % widths.length])} />
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={columns.length} className="py-8 text-center text-muted-foreground">
+                    <span role="status">{emptyMessage}</span>
+                  </td>
+                </tr>
+              )
             )}
           </tbody>
         </table>
       </ScrollArea>
-      <nav aria-label={`${label} pagination`} className="flex min-h-9 flex-wrap items-center justify-between gap-x-1 border-t bg-muted/40 px-1 text-sm text-breadcrumb-foreground tabular-nums">
+      <nav aria-label={`${label} pagination`} className="flex min-h-8 flex-wrap items-center justify-between gap-x-1 border-t bg-muted/40 px-1 text-xs text-breadcrumb-foreground tabular-nums">
         <div className="flex items-center gap-1">
           {pageCount > 1 && (
             <div className="flex items-center">
               <Button size="icon" className={pagerButtonClass} aria-label="Previous page" disabled={page === 1} onClick={() => goToPage(page - 1)}>
-                <ChevronLeft aria-hidden />
+                <ChevronLeft aria-hidden className="size-3.5" />
               </Button>
               <span className="hidden px-1 @min-[380px]:inline">{page} / {pageCount}</span>
               <Button size="icon" className={pagerButtonClass} aria-label="Next page" disabled={page === pageCount} onClick={() => goToPage(page + 1)}>
-                <ChevronRight aria-hidden />
+                <ChevronRight aria-hidden className="size-3.5" />
               </Button>
             </div>
           )}
@@ -220,19 +235,19 @@ export function Table<T>({ label, filterKey, loading, rows, rowKey, rowHref, row
           <DropdownMenu>
             <DropdownMenuTrigger
               aria-label={`Rows per page, ${pageSize}`}
-              render={<Button className="h-7 gap-1 px-2 font-normal text-foreground tabular-nums hover:bg-muted-active aria-expanded:bg-muted-active" />}
+              render={<Button className="h-6 gap-1 px-1.5 pb-0 text-xs font-normal text-foreground tabular-nums hover:bg-muted-active aria-expanded:bg-muted-active [&>svg]:mt-0" />}
             >
               {pageSize}
-              <ChevronDown aria-hidden className="size-3.5 text-breadcrumb-foreground" />
+              <ChevronDown aria-hidden className="size-3 text-breadcrumb-foreground" />
             </DropdownMenuTrigger>
-            <DropdownMenuContent side="top" align="end" className="w-24">
+            <DropdownMenuContent side="top" align="end" className="w-20">
               <DropdownMenuRadioGroup
                 aria-label="Rows per page"
                 value={String(pageSize)}
                 onValueChange={value => updateSearchParams({ size: Number(value) === 10 ? "" : value, page: "" })}
               >
                 {pageSizes.map(size => (
-                  <DropdownMenuRadioItem key={size} value={String(size)} closeOnClick className="tabular-nums">
+                  <DropdownMenuRadioItem key={size} value={String(size)} closeOnClick className="min-h-7 pl-2 text-xs tabular-nums">
                     {size}
                   </DropdownMenuRadioItem>
                 ))}

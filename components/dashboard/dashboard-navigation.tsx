@@ -23,7 +23,13 @@ export function DashboardNavigation() {
               href={href}
               className={buttonClassName("icon", slug === lab.slug ? "mt-auto" : undefined)}
               aria-label={label}
-              aria-current={pathname === href || (slug && pathname.startsWith(`${href}/`)) ? "page" : undefined}
+              aria-current={
+                pathname === href ||
+                (slug && pathname.startsWith(`${href}/`)) ||
+                (slug === "catalog" && pathname.startsWith("/dashboard/infrastructure/"))
+                  ? "page"
+                  : undefined
+              }
               title={label}
             >
               <Icon className="size-4.5" aria-hidden />

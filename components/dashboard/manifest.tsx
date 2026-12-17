@@ -6,7 +6,7 @@ import {
 } from "@carbon/icons-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Button, pagerButtonClass } from "@/components/ui/button";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
@@ -17,13 +17,13 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Table, type TableColumn } from "@/components/ui/table";
 import { sectionHref } from "@/lib/dashboard-sections";
 import { exportTableCsv } from "@/lib/download-csv";
-import { day, gameTime, now, operations } from "@/lib/flight-plan";
+import { day, gameTime, infrastructure, now, operations } from "@/lib/flight-plan";
+import { readParamList, updateSearchParams } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
-import { DashboardHeading } from "./dashboard-heading";
 import { operationColumns, type OperationRow } from "./program-tables";
 import {
-  checkboxFilter, formatRowTitle, readParamList, TableActions, TableToolbar,
-  updateSearchParams, useHiddenColumns, useUrlQuery,
+  checkboxFilter, formatRowTitle, TableActions, TableToolbar,
+  useHiddenColumns, useUrlQuery,
 } from "./table-controls";
 import { useVehicles } from "./use-vehicles";
 
@@ -62,8 +62,12 @@ type PreviewHandlers = (open: (element: HTMLElement) => void) => {
 };
 
 const shortMonth = (month: number) => MONTHS[month].slice(0, 3);
+const facilityRefByName = new Map(infrastructure.map(row => [row.name, row.reference]));
 const operationHref = (reference: string) => sectionHref("operations", reference);
-const padHref = (pad: string) => sectionHref("infrastructure", `${pad} Launch Pad`);
+const padHref = (pad: string) => {
+  const name = `${pad} Launch Pad`;
+  return sectionHref("infrastructure", facilityRefByName.get(name) ?? name);
+};
 const monthKeyOf = (year: number, month: number) => `${year}-${String(month + 1).padStart(2, "0")}`;
 
 function parseMonthParam(value: string | null): MonthCursor | null {
@@ -186,7 +190,12 @@ function LaunchDot({ selected }: { selected: boolean }) {
   return <span aria-hidden className={cn("size-1.5 shrink-0 rotate-45", selected ? "bg-link" : "bg-breadcrumb-foreground")} />;
 }
 
-function LaunchDetailCard({ item, vehicleHref }: { item: LaunchRecord; vehicleHref: string }) {
+function VehicleLink({ name, href, onSelect }: { name: string; href?: string; onSelect?: () => void }) {
+  if (!href) return <span className="truncate" title={name}>{name}</span>;
+  return <Link href={href} title={name} onClick={onSelect} className={dottedLinkClass}>{name}</Link>;
+}
+
+function LaunchDetailCard({ item, vehicleHref }: { item: LaunchRecord; vehicleHref?: string }) {
   return (
     <div className="flex flex-col gap-1.5 p-2.5 text-xs">
       <div className="min-w-0">
@@ -197,9 +206,9 @@ function LaunchDetailCard({ item, vehicleHref }: { item: LaunchRecord; vehicleHr
       </div>
       <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-breadcrumb-foreground">
         <span className="text-muted-foreground">Vehicle</span>
-        <Link href={vehicleHref} title={item.vehicle} className={cn("w-fit max-w-full text-foreground/90", dottedLinkClass)}>
-          {item.vehicle}
-        </Link>
+        <span className="w-fit max-w-full truncate text-foreground/90">
+          <VehicleLink name={item.vehicle} href={vehicleHref} />
+        </span>
         <span className="text-muted-foreground">Launch pad</span>
         <Link href={padHref(item.pad)} title={`${item.pad} Launch Pad`} className={cn("w-fit max-w-full text-foreground/90", dottedLinkClass)}>
           {item.pad}
@@ -208,8 +217,8 @@ function LaunchDetailCard({ item, vehicleHref }: { item: LaunchRecord; vehicleHr
         <time dateTime={item.iso} className="font-mono text-foreground/90 tabular-nums">{item.date}</time>
         <span className="text-muted-foreground">Countdown</span>
         <span className="font-mono text-foreground/90 tabular-nums">{item.countdown}</span>
-        <span className="text-muted-foreground">Reference</span>
-        <code className="font-mono text-foreground/90">{item.reference}</code>
+        <span className="text-muted-foreground">ID</span>
+        <code title={item.reference} className="truncate font-mono text-foreground/90">{item.reference}</code>
       </div>
     </div>
   );
@@ -218,7 +227,7 @@ function LaunchDetailCard({ item, vehicleHref }: { item: LaunchRecord; vehicleHr
 function DayLaunchList({ label, items, vehicleHref, selectedRef, onSelect }: {
   label: string;
   items: LaunchRecord[];
-  vehicleHref: (name: string) => string;
+  vehicleHref: (name: string) => string | undefined;
   selectedRef?: string | null;
   onSelect?: () => void;
 }) {
@@ -243,9 +252,7 @@ function DayLaunchList({ label, items, vehicleHref, selectedRef, onSelect }: {
                 </div>
                 <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                   <div className="flex min-w-0 items-center gap-1">
-                    <Link href={vehicleHref(item.vehicle)} title={item.vehicle} onClick={onSelect} className={dottedLinkClass}>
-                      {item.vehicle}
-                    </Link>
+                    <VehicleLink name={item.vehicle} href={vehicleHref(item.vehicle)} onSelect={onSelect} />
                     <span aria-hidden className="shrink-0">·</span>
                     <Link href={padHref(item.pad)} title={`${item.pad} Launch Pad`} onClick={onSelect} className={dottedLinkClass}>
                       {item.pad}
@@ -281,7 +288,7 @@ function PeriodDropdown({
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button variant="muted" className="w-28 gap-1 rounded-none border-x-0 pr-2 tabular-nums focus-visible:relative focus-visible:z-10 sm:w-32" />
+          <Button variant="muted" className="w-28 gap-1 rounded-none border-x-0 pr-2 tabular-nums focus-visible:relative focus-visible:z-10 sm:w-40" />
         }
         aria-label={triggerAriaLabel}
         title={triggerTitle}
@@ -331,36 +338,36 @@ function YearCalendar({
       role="region"
       aria-label={`Launch calendar for ${year}`}
       className="min-h-0 flex-1"
-      contentClassName="grid min-h-full grid-cols-2 gap-px bg-border/60 sm:grid-cols-3 lg:grid-cols-4"
+      contentClassName="grid grid-cols-2 gap-px bg-border/60 max-lg:min-h-full sm:grid-cols-3 lg:h-full lg:min-h-[27rem] lg:grid-cols-4 lg:grid-rows-3"
     >
       {yearMonths.map(({ month, monthKey, cells }) => {
         const monthCount = countByMonth.get(monthKey) ?? 0;
         return (
-          <div key={monthKey} className="flex flex-col bg-background p-2.5">
-            <div className="mb-1.5 flex items-center justify-between gap-2">
+          <div key={monthKey} className="flex min-h-0 flex-col bg-background px-2.5 py-1.5">
+            <div className="mb-1 flex shrink-0 items-center justify-between gap-2">
               <button type="button" onClick={() => onSelectMonth(month)}
                 className="cursor-pointer text-xs font-medium text-foreground/90 underline-offset-2 hover:text-foreground hover:underline">
                 {MONTHS[month]}
               </button>
               {monthCount > 0 && <span className="font-mono text-[11px] text-muted-foreground tabular-nums">{monthCount}</span>}
             </div>
-            <div className="mb-1 grid grid-cols-7 text-center text-[10px] text-muted-foreground/70 select-none">
+            <div className="mb-0.5 grid shrink-0 grid-cols-7 text-center text-[10px] leading-tight text-muted-foreground/70 select-none">
               {WEEKDAYS.map(dayName => <span key={dayName}>{dayName[0]}</span>)}
             </div>
-            <div className="grid grid-cols-7 gap-0.5 text-[11px] tabular-nums">
+            <div className="grid min-h-0 flex-1 grid-cols-7 gap-px text-[11px] tabular-nums lg:grid-rows-6">
               {cells.map((cell, index) => {
                 if (!cell) return <span key={`empty-${month}-${index}`} aria-hidden />;
                 const dayLaunches = byDay.get(cell.dayKey) ?? [];
                 const count = dayLaunches.length;
                 const dayLabel = `${shortMonth(month)} ${cell.dayOfMonth}`;
-                const baseCell = "group relative flex h-7 w-full items-center justify-center rounded-xs leading-none transition-colors";
+                const baseCell = "group relative flex h-7 w-full items-center justify-center rounded-xs leading-none transition-colors lg:h-full lg:min-h-4";
 
                 if (count === 0) {
                   return (
                     <span key={cell.dayKey} className={cn(baseCell, !cell.isToday && "text-muted-foreground/75")}>
                       {cell.isToday ? (
-                        <span className="flex size-6 items-center justify-center rounded-xs bg-primary text-[11px] font-medium leading-none normal-nums text-primary-foreground dark:bg-white dark:text-black">
-                          <span className="translate-y-[0.5px]">{cell.dayOfMonth}</span>
+                        <span className="flex size-4.5 items-center justify-center rounded-xs bg-muted-active text-[11px] font-medium leading-none normal-nums text-foreground">
+                          {cell.dayOfMonth}
                         </span>
                       ) : cell.dayOfMonth}
                     </span>
@@ -371,22 +378,14 @@ function YearCalendar({
                   <>
                     <span
                       aria-hidden
-                      className={cn(
-                        "pointer-events-none absolute size-4.5 rotate-45 rounded-[1px] transition-colors",
-                        cell.isToday
-                          ? "bg-primary dark:bg-white"
-                          : "bg-black group-hover:bg-neutral-800 dark:bg-white dark:group-hover:bg-neutral-200",
-                      )}
+                      className="pointer-events-none absolute size-3.5 rotate-45 rounded-[1px] bg-black transition-colors group-hover:bg-neutral-800 dark:bg-white dark:group-hover:bg-neutral-200"
                     />
-                    <span className="relative z-10 translate-y-[0.5px] text-[10px] font-medium leading-none normal-nums">
+                    <span className="relative z-10 text-[9px] font-medium leading-none normal-nums">
                       {cell.dayOfMonth}
                     </span>
                   </>
                 );
-                const launchCellClass = cn(
-                  baseCell,
-                  cell.isToday ? "text-primary-foreground hover:opacity-90 dark:text-black" : "text-white dark:text-black",
-                );
+                const launchCellClass = cn(baseCell, "text-white dark:text-black");
                 const hover = previewHandlers(el => showDayPreview(cell.dayKey, dayLabel, dayLaunches, el));
 
                 return count === 1 ? (
@@ -516,10 +515,10 @@ export function Manifest() {
   const reference = searchParams.get("operation");
   const { rows: vehicleRows } = useVehicles();
 
-  const [query, setQuery] = useUrlQuery();
+  const [query, setQuery] = useUrlQuery("manifestQuery");
   const vehicles = useMemo(() => readParamList(searchParams, "vehicle"), [searchParams]);
   const pads = useMemo(() => readParamList(searchParams, "pad"), [searchParams]);
-  const [hiddenColumns, setHiddenColumns, visibleTableColumns] = useHiddenColumns(manifestTableColumns);
+  const [hiddenColumns, setHiddenColumns, visibleTableColumns] = useHiddenColumns(manifestTableColumns, "manifestHidden");
 
   const view: "calendar" | "table" = searchParams.get("view") === "table" ? "table" : "calendar";
   const isYear = searchParams.get("scale") === "year";
@@ -546,25 +545,25 @@ export function Manifest() {
     }
   }
 
-  function cancelClose() {
+  const cancelClose = useCallback(() => {
     if (!closeTimerRef.current) return;
     clearTimeout(closeTimerRef.current);
     closeTimerRef.current = null;
-  }
+  }, []);
 
-  function closePanels() {
+  const closePanels = useCallback(() => {
     cancelClose();
     setDayPanel(null);
     setHoverPanel(null);
-  }
+  }, [cancelClose]);
 
-  function scheduleClose() {
+  const scheduleClose = useCallback(() => {
     cancelClose();
     closeTimerRef.current = setTimeout(() => {
       setHoverPanel(null);
       closeTimerRef.current = null;
     }, 150);
-  }
+  }, [cancelClose]);
 
   const previewHandlers: PreviewHandlers = open => ({
     onPointerEnter: e => { if (e.pointerType !== "touch") open(e.currentTarget); },
@@ -573,7 +572,7 @@ export function Manifest() {
     onBlur: scheduleClose,
   });
 
-  useEffect(() => () => cancelClose(), []);
+  useEffect(() => () => cancelClose(), [cancelClose]);
 
   // Close floating panels on outside click, Escape, or viewport resize.
   const hasPanel = Boolean(dayPanel || hoverPanel);
@@ -594,13 +593,16 @@ export function Manifest() {
       document.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("resize", closePanels);
     };
-  }, [hasPanel, hasDayPanel]);
+  }, [hasPanel, hasDayPanel, closePanels]);
 
-  const vehicleRefByName = useMemo(
-    () => new Map(vehicleRows.map(row => [row.name.toLowerCase(), row.reference])),
+  const vehicleUuidByName = useMemo(
+    () => new Map(vehicleRows.map(row => [row.name.toLowerCase(), row.uuid])),
     [vehicleRows],
   );
-  const vehicleHref = (name: string) => sectionHref("catalog", vehicleRefByName.get(name.toLowerCase()) ?? name);
+  const vehicleHref = (name: string) => {
+    const uuid = vehicleUuidByName.get(name.toLowerCase());
+    return uuid ? sectionHref("catalog", uuid) : undefined;
+  };
 
   const search = query.trim().toLowerCase();
   const filtered = useMemo(
@@ -754,11 +756,8 @@ export function Manifest() {
           options={periodOptions}
           onJumpNow={() => setMonth(nowMonth)}
           onSelect={value => {
-            if (isYear) setMonth({ year: Number(value), month: cursor.month });
-            else {
-              const [year, month] = value.split("-").map(Number);
-              setMonth({ year, month: month - 1 });
-            }
+            const next = isYear ? { year: Number(value), month: cursor.month } : parseMonthParam(value);
+            if (next) setMonth(next);
           }}
         />
         <Button variant="muted" size="icon" className="rounded-l-none border-l-0 focus-visible:relative focus-visible:z-10"
@@ -786,8 +785,7 @@ export function Manifest() {
   );
 
   return (
-    <section className={cn(view === "calendar" && "flex h-[calc(100dvh-4.5rem)] min-h-[28rem] flex-col")}>
-      <DashboardHeading>Manifest</DashboardHeading>
+    <section className={cn(view === "calendar" && "flex min-h-0 flex-1 flex-col")}>
       <TableToolbar
         searchLabel="Search manifest"
         query={query}
@@ -804,6 +802,7 @@ export function Manifest() {
           label="Manifest"
           rows={filtered}
           columns={visibleTableColumns}
+          emptyMessage={!search && !vehicles.length && !pads.length ? "No launches yet" : undefined}
           rowKey={row => row.reference}
           filterKey={JSON.stringify([search, vehicles, pads])}
           rowHref={row => operationHref(row.reference)}
@@ -862,17 +861,17 @@ export function Manifest() {
             </div>
           )}
 
-          <div className="flex h-9 shrink-0 items-center justify-between gap-3 overflow-hidden border-t bg-muted/40 px-3 text-sm whitespace-nowrap text-breadcrumb-foreground tabular-nums">
+          <div className="flex h-8 shrink-0 items-center justify-between gap-3 overflow-hidden border-t bg-muted/40 px-3 text-xs whitespace-nowrap text-breadcrumb-foreground tabular-nums">
             {activeSelected ? (
               <>
                 <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
-                  <code className="shrink-0 font-mono text-[13px] text-muted-foreground">{activeSelected.reference}</code>
+                  <code className="shrink-0 font-mono text-xs text-muted-foreground">{activeSelected.reference}</code>
                   <span className="truncate font-medium text-foreground/90">{activeSelected.name}</span>
                   <span className="hidden truncate sm:inline">{activeSelected.vehicle} · {activeSelected.pad}</span>
-                  <time dateTime={activeSelected.iso} className="hidden shrink-0 font-mono text-[13px] md:inline">
+                  <time dateTime={activeSelected.iso} className="hidden shrink-0 font-mono text-xs md:inline">
                     {activeSelected.date} UT
                   </time>
-                  <span className="shrink-0 font-mono text-[13px] text-breadcrumb-foreground">{activeSelected.countdown}</span>
+                  <span className="shrink-0 font-mono text-xs text-breadcrumb-foreground">{activeSelected.countdown}</span>
                 </div>
                 <div className="flex shrink-0 items-center gap-0.5">
                   <span className="mr-1 hidden font-mono text-xs text-muted-foreground sm:inline">
@@ -880,13 +879,13 @@ export function Manifest() {
                   </span>
                   <Button size="icon" className={pagerButtonClass} aria-label="Previous launch" title="Previous launch"
                     disabled={filtered.length < 2} onClick={() => stepSelected(-1)}>
-                    <ChevronLeft aria-hidden />
+                    <ChevronLeft aria-hidden className="size-3.5" />
                   </Button>
                   <Button size="icon" className={pagerButtonClass} aria-label="Next launch" title="Next launch"
                     disabled={filtered.length < 2} onClick={() => stepSelected(1)}>
-                    <ChevronRight aria-hidden />
+                    <ChevronRight aria-hidden className="size-3.5" />
                   </Button>
-                  <Button size="icon" className="size-7 text-breadcrumb-foreground hover:bg-muted-active"
+                  <Button size="icon" className="size-6 text-breadcrumb-foreground hover:bg-muted-active"
                     aria-label="Clear selection" title="Clear selection"
                     onClick={() => {
                       setSelectedRef(null);

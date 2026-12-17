@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as assemblies from "../assemblies.js";
 import type * as auth from "../auth.js";
 import type * as lib from "../lib.js";
 import type * as password from "../password.js";
@@ -22,6 +23,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  assemblies: typeof assemblies;
   auth: typeof auth;
   lib: typeof lib;
   password: typeof password;

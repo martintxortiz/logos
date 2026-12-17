@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 const testConnectionKey = "logos:lab:connection";
 const testDetails = {
@@ -34,21 +34,26 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
     setDetails(readTestConnection());
   }, []);
 
-  function setTestConnection(enabled: boolean) {
+  const setTestConnection = useCallback((enabled: boolean) => {
     try {
       localStorage.setItem(testConnectionKey, String(enabled));
     } catch {
       // Ignore storage failures and update session state directly.
     }
     setDetails(enabled ? testDetails : null);
-  }
+  }, []);
 
-  function reloadConnection() {
+  const reloadConnection = useCallback(() => {
     setDetails(readTestConnection());
-  }
+  }, []);
+
+  const value = useMemo(
+    () => ({ connected: details !== null, details, setTestConnection, reloadConnection }),
+    [details, setTestConnection, reloadConnection],
+  );
 
   return (
-    <ConnectionContext.Provider value={{ connected: details !== null, details, setTestConnection, reloadConnection }}>
+    <ConnectionContext.Provider value={value}>
       {children}
     </ConnectionContext.Provider>
   );
