@@ -1,6 +1,6 @@
 "use client";
 
-import { Api, ArrowRight, ArrowUpRight, Dashboard, Download } from "@carbon/icons-react";
+import { Api, ArrowRight, ArrowUpRight, Download, StateDefinition } from "@carbon/icons-react";
 import { useMutation } from "convex/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,7 +15,7 @@ import { CopyReference, DetailDeleteMenu, SectionTabPanel, SectionTabs } from ".
 import { useAssembly, useVehicle } from "./use-vehicles";
 
 const assemblyTabs = [
-  { value: "overview", label: "Overview", icon: Dashboard },
+  { value: "overview", label: "Overview", icon: StateDefinition },
   { value: "operations", label: "Operations", icon: Api },
 ] as const;
 

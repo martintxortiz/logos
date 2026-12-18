@@ -1,9 +1,8 @@
 "use client";
 
 import type { ComponentProps } from "react";
-import { ChevronDown } from "@carbon/icons-react";
+import { Checkmark, ChevronDown, ChevronRight } from "@carbon/icons-react";
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
-import { CheckIcon, ChevronRightIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
 import { menuItemClass, menuSeparatorClass, panelOffset, popupSurfaceClass } from "./menu-styles";
@@ -97,7 +96,7 @@ export function DropdownMenuSubTrigger({
       {...props}
     >
       {children}
-      {!hideArrow && <ChevronRightIcon className="ml-auto" />}
+      {!hideArrow && <ChevronRight aria-hidden className="ml-auto" />}
     </MenuPrimitive.SubmenuTrigger>
   );
 }
@@ -132,7 +131,7 @@ export function DropdownMenuCheckboxItem({ className, children, checked, ...prop
       {...props}
     >
       <span className={indicatorClass} data-slot="dropdown-menu-checkbox-item-indicator">
-        <MenuPrimitive.CheckboxItemIndicator><CheckIcon /></MenuPrimitive.CheckboxItemIndicator>
+        <MenuPrimitive.CheckboxItemIndicator><Checkmark aria-hidden /></MenuPrimitive.CheckboxItemIndicator>
       </span>
       {children}
     </MenuPrimitive.CheckboxItem>
@@ -147,7 +146,7 @@ export function DropdownMenuRadioItem({ className, children, ...props }: MenuPri
       {...props}
     >
       <span className={indicatorClass} data-slot="dropdown-menu-radio-item-indicator">
-        <MenuPrimitive.RadioItemIndicator><CheckIcon /></MenuPrimitive.RadioItemIndicator>
+        <MenuPrimitive.RadioItemIndicator><Checkmark aria-hidden /></MenuPrimitive.RadioItemIndicator>
       </span>
       {children}
     </MenuPrimitive.RadioItem>
